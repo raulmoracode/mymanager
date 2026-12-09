@@ -1,0 +1,157 @@
+# Architecture
+
+`mymanager` is a single-process console front end for two external tools. It owns argument
+parsing, orchestration, name resolution, and exit-code reporting; it does not reimplement package
+installation or uninstallation.
+
+## Components
+
+| File | Responsibility |
+| ---- | -------------- |
+| `Program.cs` | Command parsing, usage text, pack file parsing and validation, result summaries, process exit code. |
+| `WingetRunner.cs` | Builds the winget command lines for install and upgrade and classifies winget exit codes. |
+| `BcuRunner.cs` | Finds or installs BCU-console, lists installed applications, resolves a display name, generates `.bcul` uninstall lists, and runs the uninstall. |
+| `ProcessRunner.cs` | Starts external processes through `ProcessStartInfo.ArgumentList`, waits for them, optionally captures stdout/stderr, and converts start failures into `AppException`. |
+| `pack.json` | Sample software pack consumed by the `pack` command. |
+
+```text
+mymanager.exe
+   |
+   +-- Program.cs ---------- parses argv, owns exit codes
+   |      |
+   |      +-- WingetRunner -----> winget.exe
+   |      |
+   |      +-- BcuRunner --------> BCU-console.exe
+   |
+   +-- ProcessRunner ---------> shared process start / wait / capture
+```
+
+## Command flows
+
+### `install <id>` and `upgrade`
+
+1. `Program` validates the arguments. Package ids are rejected when empty, prefixed with `-`, or
+   containing whitespace or control characters.
+2. `WingetRunner` runs winget with `UseShellExecute = false` and no redirection, so winget's
+   progress output streams directly to the console.
+3. The exit code is checked. Two codes are treated as expected states rather than failures:
+
+   | Code | Meaning | Handling |
+   | ---- | ------- | -------- |
+   | `0x8A150061` | The package is already installed | Success with a note |
+   | `0x8A15002B` | No applicable update | Success with a note |
+
+Any other non-zero code is printed in decimal and hexadecimal and mapped to exit code `2`.
+
+### `pack [json_path]`
+
+1. The pack file is read and deserialized into `{ "packages": ["..."] }`.
+2. Every entry is trimmed and validated before the first install, so a typo fails the whole run
+   without installing anything.
+3. Packages are installed sequentially through `WingetRunner`. A failure does not stop the run.
+4. A summary lists every package with its result; the command exits `2` if any package failed.
+
+Sequential execution keeps winget output readable and avoids concurrent installer contention.
+
+### `uninstall <app_name>`
+
+1. **Locate BCU.** `BCU\BCU-console.exe` next to `mymanager.exe`, then
+   `%ProgramFiles%\BCUninstaller\BCU-console.exe`.
+2. **Install BCU when missing.** Interactive sessions are asked first. Non-interactive sessions
+   install `Klocman.BulkCrapUninstaller` with winget automatically, then look again at the same two
+   locations.
+3. **List installed applications.** `BCU-console.exe list /Q /U /F=json`. With `/F=json` BCU writes
+   progress messages to stderr and only the JSON array to stdout, so the stdout stream is parsed
+   with `System.Text.Json` and no human-readable text is involved.
+4. **Resolve the name.** An exact, case-insensitive display-name match wins. Otherwise a unique
+   case-insensitive substring match is used. Multiple matches prompt for a numbered choice;
+   non-interactive ambiguity is an error rather than a guess.
+5. **Write the uninstall list.** BCU-console only uninstalls from a `.bcul` list file, so one is
+   generated in the temporary folder with an exact-match filter:
+
+   ```xml
+   <?xml version="1.0" encoding="utf-8"?>
+   <UninstallList>
+     <Filters>
+       <Filter>
+         <Name>mymanager: Notepad++</Name>
+         <Exclude>false</Exclude>
+         <ComparisonEntries>
+           <FilterCondition>
+             <InvertResults>false</InvertResults>
+             <ComparisonMethod>Equals</ComparisonMethod>
+             <FilterText>Notepad++</FilterText>
+             <TargetPropertyId>DisplayName</TargetPropertyId>
+             <Enabled>true</Enabled>
+           </FilterCondition>
+         </ComparisonEntries>
+         <Enabled>true</Enabled>
+       </Filter>
+     </Filters>
+     <Enabled>true</Enabled>
+   </UninstallList>
+   ```
+
+6. **Uninstall.** `BCU-console.exe uninstall <list>.bcul /Q /U /J=VeryGood`.
+
+   | Switch | Effect |
+   | ------ | ------ |
+   | `/Q` | Use the application's quiet uninstaller where one exists |
+   | `/U` | Unattended: no confirmation prompt |
+   | `/J=VeryGood` | Delete leftover files and registry entries with VeryGood confidence |
+
+7. **Cleanup.** The temporary `.bcul` file is deleted in a `finally` block, so it is removed even
+   when the uninstall fails.
+
+BCU's own progress output is inherited from the console and streams live. Exit code `0` is
+success, `1223` means the user cancelled, and anything else is reported as a failure.
+
+## Error handling and exit codes
+
+| Code | Constant | When |
+| ---- | -------- | ---- |
+| `0` | `ExitCodes.Success` | The requested operation completed |
+| `1` | `ExitCodes.Usage` | Bad arguments, unknown command, invalid package id |
+| `2` | `ExitCodes.Failure` | Non-zero winget/BCU result, invalid pack file, unresolved application |
+| `3` | `ExitCodes.EnvironmentError` | Pack file missing, external tool could not be started |
+
+Expected failures raise `AppException(message, exitCode)`, which `Main` prints as
+`error: <message>` and returns the carried code. Unexpected exceptions are printed once and mapped
+to `2`; stack traces are not shown to keep console output readable.
+
+## Design decisions
+
+- **External processes, not libraries.** winget has no stable in-process API, and BCU's
+  `UninstallTools` assembly is not published as a consumable package. Calling the shipped tools is
+  the only supported integration and keeps BCU's own uninstall logic in charge.
+- **Stream live output; capture only machine-readable output.** Install, upgrade, and uninstall
+  inherit the console so the user sees real progress. The application list is the single case
+  where output must be captured, because it is parsed.
+- **Exact display-name filters for uninstall.** Unattended mode cannot ask BCU to confirm its
+  matches, so the `.bcul` list targets a display name that was already resolved and shown.
+- **No elevation logic.** winget and each product's uninstaller request whatever elevation they
+  need. Handling UAC inside a console app would duplicate what Windows already enforces.
+- **No string-built command lines.** `ArgumentList` passes each argument separately, which avoids
+  quoting bugs and option injection.
+- **64-bit assumption.** The documented publish command targets `win-x64`, so
+  `SpecialFolder.ProgramFiles` resolves to `C:\Program Files`. A 32-bit build would read
+  `C:\Program Files (x86)` instead.
+
+## Security considerations
+
+- Package ids are validated before they reach winget, and arguments are never concatenated into a
+  command line.
+- Display names come from BCU's own output and are written into XML through `XDocument`, which
+  escapes them; user input never becomes XML markup.
+- The tool runs with the current user's rights. `uninstall` is destructive by design; the selected
+  display name is printed before BCU runs.
+- No credentials, tokens, or telemetry are stored or transmitted by `mymanager` itself.
+
+## Known limitations
+
+- One application per `uninstall` invocation.
+- The BCU fallback assumes the default per-machine install folder. A portable BCU must live in
+  `BCU\` beside `mymanager.exe`.
+- Only the two winget exit codes listed above are interpreted; every other code is reported
+  verbatim.
+- winget and BCU output is localized and is never parsed except for BCU's JSON list.
