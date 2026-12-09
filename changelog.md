@@ -29,8 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - xUnit test project (`tests/MyManager.Tests`) covering pack validation, winget exit-code
   classification, BCU JSON parsing, name matching, `.bcul` generation, and BCU discovery.
 - Solution file and a CI test step that runs the suite on every pull request and push to `main`.
-- Spectre.Console-based CLI output: styled status lines, ASCII-bordered help and pack summary
-  tables, a confirmation prompt for installing BCU, and a selection prompt for ambiguous uninstall
+- Spectre.Console-based CLI output: styled status lines, tables with Spectre's default borders,
+  a confirmation prompt for installing BCU, and a selection prompt for ambiguous uninstall
   names.
 - Project version metadata (`0.1.0`, authors, description, repository URL) and CI artifact naming
   that uses the project version.
@@ -45,4 +45,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Moved the application project from the repository root to `src/MyManager/`; every documented
   build, run, and publish command now uses the new path.
 - Extended `.gitignore` for `artifacts/` and stopped ignoring `.opencode/`.
-- Console output now uses Spectre.Console while keeping ASCII table borders and errors on stderr.
+- Console output now uses Spectre.Console with its default table borders and UTF-8 encoding;
+  errors stay on stderr.

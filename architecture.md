@@ -172,8 +172,9 @@ to `2`; stack traces are not shown to keep console output readable.
 - **Testable seams.** `IProcessRunner` and the extracted BCU helpers keep unit tests away from real
   winget and BCU invocations.
 - **One approved UI dependency.** Spectre.Console renders help, pack summaries and selection
-  prompts. Hand-rolling tables, colors and prompts would be more code for a worse result; table
-  borders stay ASCII and errors are still written to stderr.
+  prompts. Hand-rolling tables, colors and prompts would be more code for a worse result; the
+  tables use Spectre's default borders, console output is UTF-8 for the box-drawing characters,
+  and errors still go to stderr.
 - **`src/` layout and a solution.** Source lives in `src/MyManager/`, tests in
   `tests/MyManager.Tests/`, and `MyManager.sln` ties them together; docs and the sample pack stay
   at the root. This is the standard .NET shape.
