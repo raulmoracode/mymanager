@@ -18,7 +18,8 @@ dotnet publish src/MyManager/MyManager.csproj -c Release -r win-x64 --self-conta
 ```
 
 CI (`.github/workflows/build.yml`) builds the solution, runs the tests, and publishes the
-executable on every pull request and push to `main`, uploading `mymanager.exe` as an artifact.
+executable on every pull request and push to `main`, uploading `mymanager.exe` as a versioned
+artifact.
 
 Tests live in `tests/MyManager.Tests` and are expected to stay green. Add a test for every
 behavior change that can be checked without invoking winget or BCU for real; `IProcessRunner` and

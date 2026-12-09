@@ -32,7 +32,8 @@ dotnet publish src/MyManager/MyManager.csproj -c Release -r win-x64 --self-conta
 Every pull request and every push to `main` runs
 [`.github/workflows/build.yml`](.github/workflows/build.yml), which builds the solution, runs the
 tests, and publishes the executable. A failing build or test blocks review. The produced
-`mymanager-win-x64` artifact contains `mymanager.exe` and can be downloaded from the workflow run.
+`mymanager-<version>-win-x64` artifact contains `mymanager.exe` and can be downloaded from the
+workflow run.
 
 ## Change workflow
 

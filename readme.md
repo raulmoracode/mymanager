@@ -136,9 +136,10 @@ Winget and BCU exit codes are shown in the error message when they are non-zero.
 ## Continuous integration
 
 [`.github/workflows/build.yml`](.github/workflows/build.yml) runs on every push and pull request
-targeting `main`, and can also be started manually. It builds the project, publishes the portable
-executable, and uploads `mymanager.exe` as the `mymanager-win-x64` artifact. Download it from the
-Artifacts section of the workflow run.
+targeting `main`, and can also be started manually. It builds the solution, runs the tests,
+publishes the portable executable, and uploads `mymanager.exe` as the
+`mymanager-<version>-win-x64` artifact. Download it from the Artifacts section of the workflow
+run.
 
 ## Documentation
 
