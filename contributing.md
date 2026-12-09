@@ -16,6 +16,7 @@ accepted under the [MIT license](LICENSE).
 
 ```powershell
 dotnet build src/MyManager/MyManager.csproj -c Release
+dotnet test MyManager.sln -c Release
 dotnet run --project src/MyManager/MyManager.csproj -- help
 dotnet run --project src/MyManager/MyManager.csproj -- pack
 ```
@@ -29,9 +30,10 @@ dotnet publish src/MyManager/MyManager.csproj -c Release -r win-x64 --self-conta
 ## Continuous integration
 
 Every pull request and every push to `main` runs
-[`.github/workflows/build.yml`](.github/workflows/build.yml), which builds and publishes the
-executable. A failing build blocks review. The produced `mymanager-win-x64` artifact contains
-`mymanager.exe` and can be downloaded from the workflow run.
+[`.github/workflows/build.yml`](.github/workflows/build.yml), which builds the solution, runs the
+tests, and publishes the executable. A failing build or test blocks review. The produced
+`mymanager-<version>-win-x64` artifact contains `mymanager.exe` and can be downloaded from the
+workflow run.
 
 ## Change workflow
 
@@ -56,35 +58,39 @@ into an unrelated fix.
 
 - Target `net8.0`; nullable reference types are enabled and warnings should stay at zero.
 - Use file-scoped namespaces and the existing file layout. `Program.cs` owns argument parsing and
-  user-facing output; `WingetRunner` and `BcuRunner` own the command lines for their tools.
-- Start external processes with `ProcessStartInfo.ArgumentList`. Never build a command string by
-  concatenating arguments.
+  presentation, `PackFile` owns pack validation, and each `Bcu*` helper owns one concern.
+- Start external processes through `IProcessRunner`. Never build a command string by concatenating
+  arguments.
 - Check every child process exit code. Expected failures throw
   `AppException(message, ExitCodes.Failure)`; unexpected failures must never be reported as
   success.
-- Keep console output plain ASCII, short, and explicit about what succeeded or failed.
-- Do not add NuGet packages without a justification in the pull request. The application currently
-  uses only the base class library.
+- Render output through `Ui`/Spectre.Console, keep table borders ASCII, escape values written as
+  markup, and send errors to stderr with an `error:` prefix.
+- The approved third-party dependencies are Spectre.Console for the CLI and the xUnit packages in
+  `tests/MyManager.Tests`. Anything else needs a justification in the pull request.
 
 ## Verification
 
 Run the build and the commands that exercise your change:
 
 ```powershell
+dotnet test MyManager.sln -c Release
 dotnet build src/MyManager/MyManager.csproj -c Release
 .\src\MyManager\bin\Release\net8.0\mymanager.exe help
 .\src\MyManager\bin\Release\net8.0\mymanager.exe pack does-not-exist.json
 ```
 
-Expected results: the build reports no warnings or errors, `help` exits `0`, and the missing pack
-file exits `3` with an error message.
+Expected results: the test suite passes, the build reports no warnings or errors, `help` exits
+`0`, and the missing pack file exits `3` with an error message.
 
 Avoid verification that changes the machine. Do not uninstall real applications or upgrade system
 packages just to test a change; use a package id that does not exist to exercise winget's failure
 path instead.
 
-There is no automated test project yet, so the pull request must state which commands were run and
-what they printed. If a check could not be run, say so.
+Add a test in `tests/MyManager.Tests` for every behavior change that can be checked without
+invoking winget or BCU for real; `IProcessRunner` and the extracted BCU helpers exist for that. The
+pull request must state which commands were run and what they printed. If a check could not be run,
+say so.
 
 ## Documentation
 

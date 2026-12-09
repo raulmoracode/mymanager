@@ -10,7 +10,10 @@
   files and registry entries BCU can find.
 
 Everything runs from a single portable executable, validates every external process exit code,
-and reports failures instead of hiding them.
+and reports failures instead of hiding them. Output is rendered with
+[Spectre.Console](https://spectreconsole.net/): styled status lines, ASCII-bordered tables, and a
+selection prompt when an uninstall name is ambiguous, while winget and BCU output still streams
+live.
 
 ## Requirements
 
@@ -133,9 +136,10 @@ Winget and BCU exit codes are shown in the error message when they are non-zero.
 ## Continuous integration
 
 [`.github/workflows/build.yml`](.github/workflows/build.yml) runs on every push and pull request
-targeting `main`, and can also be started manually. It builds the project, publishes the portable
-executable, and uploads `mymanager.exe` as the `mymanager-win-x64` artifact. Download it from the
-Artifacts section of the workflow run.
+targeting `main`, and can also be started manually. It builds the solution, runs the tests,
+publishes the portable executable, and uploads `mymanager.exe` as the
+`mymanager-<version>-win-x64` artifact. Download it from the Artifacts section of the workflow
+run.
 
 ## Documentation
 

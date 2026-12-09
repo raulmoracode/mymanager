@@ -11,28 +11,41 @@ uninstallation with leftover cleanup. It is a single executable with no librarie
 ## Commands
 
 ```powershell
-dotnet build src/MyManager/MyManager.csproj -c Release
+dotnet build MyManager.sln -c Release
+dotnet test MyManager.sln -c Release
 dotnet run --project src/MyManager/MyManager.csproj -- help
 dotnet publish src/MyManager/MyManager.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish
 ```
 
-CI (`.github/workflows/build.yml`) runs the build and publish steps on every pull request and push
-to `main`, and uploads `mymanager.exe` as an artifact.
+CI (`.github/workflows/build.yml`) builds the solution, runs the tests, and publishes the
+executable on every pull request and push to `main`, uploading `mymanager.exe` as a versioned
+artifact.
 
-There is no automated test project. Verification is a warning-free build plus the manual checks in
-[contributing.md](contributing.md). Never verify a change by uninstalling real applications or
-upgrading system packages; use a nonexistent package id to exercise the winget failure path.
+Tests live in `tests/MyManager.Tests` and are expected to stay green. Add a test for every
+behavior change that can be checked without invoking winget or BCU for real; `IProcessRunner` and
+the extracted BCU helpers exist for that. Never verify a change by uninstalling real applications
+or upgrading system packages; use a nonexistent package id to exercise the winget failure path.
 
 ## Layout
 
 | File | Responsibility |
 | ---- | -------------- |
-| `src/MyManager/Program.cs` | Argument parsing, usage, pack file parsing, summaries, exit codes. |
-| `src/MyManager/WingetRunner.cs` | winget command lines and its exit-code handling. |
-| `src/MyManager/BcuRunner.cs` | BCU discovery/install, app list parsing, name resolution, `.bcul` generation, uninstall. |
-| `src/MyManager/ProcessRunner.cs` | Process start/wait/capture, `AppException`, `ExitCodes`. |
+| `src/MyManager/Program.cs` | Argument parsing, usage, pack orchestration, summaries, exit codes. |
+| `src/MyManager/PackFile.cs` | Pack JSON reading and validation. |
+| `src/MyManager/PackageId.cs` | Package id validation. |
+| `src/MyManager/WingetRunner.cs` | winget command lines and exit-code handling. |
+| `src/MyManager/BcuRunner.cs` | BCU discovery/install, listing, selection, uninstall orchestration. |
+| `src/MyManager/BcuLocator.cs` | `BCU-console.exe` discovery. |
+| `src/MyManager/BcuApplication.cs` | BCU JSON list model and parser. |
+| `src/MyManager/AppNameMatcher.cs` | Exact-then-substring name matching. |
+| `src/MyManager/UninstallListWriter.cs` | `.bcul` uninstall list generation. |
+| `src/MyManager/ProcessRunner.cs` | `IProcessRunner`, process start/wait/capture. |
+| `src/MyManager/AppException.cs` | `AppException`, `ExitCodes`. |
+| `src/MyManager/Ui.cs` | Spectre.Console output helpers. |
+| `tests/MyManager.Tests/` | xUnit tests. |
+| `MyManager.sln` | Solution with the app and test projects. |
 | `pack.json` | Sample pack file; default path for the `pack` command. |
-| `.github/workflows/build.yml` | CI build, publish, and artifact upload. |
+| `.github/workflows/build.yml` | CI build, test, publish, and artifact upload. |
 | `*.md` | User and contributor documentation. |
 
 ## Conventions
@@ -44,8 +57,10 @@ upgrading system packages; use a nonexistent package id to exercise the winget f
   A failed operation must never be reported as success.
 - Treat two winget codes as expected states only: `0x8A150061` (already installed) and
   `0x8A15002B` (no applicable update). Everything else is a failure.
-- Keep console output plain ASCII and explicit. Errors go to stderr with an `error:` prefix.
-- Do not add NuGet packages or third-party dependencies without an approved reason.
+- Render output through `Ui`/Spectre.Console, keep table borders ASCII, escape values written as
+  markup, and keep errors on stderr with an `error:` prefix.
+- The approved third-party dependencies are Spectre.Console for the CLI and the xUnit packages in
+  `tests/MyManager.Tests`. Anything else needs an approved reason.
 - Do not add configuration files, abstractions, or options that the requirements do not need.
 
 ## Documentation must stay in sync

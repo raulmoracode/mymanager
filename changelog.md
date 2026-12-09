@@ -9,8 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- GitHub Actions workflow (`.github/workflows/build.yml`) that builds the project, publishes the
-  portable `win-x64` executable, and uploads `mymanager.exe` as the `mymanager-win-x64` artifact.
+- GitHub Actions workflow (`.github/workflows/build.yml`) that builds the solution, runs the unit
+  tests, publishes the portable `win-x64` executable, and uploads `mymanager.exe` as the versioned
+  `mymanager-<version>-win-x64` artifact.
+- xUnit test project (`tests/MyManager.Tests`) covering pack validation, winget exit-code
+  classification, BCU JSON parsing, name matching, `.bcul` generation, and BCU discovery.
+- Spectre.Console-based CLI output: styled status lines, ASCII-bordered help and pack summary
+  tables, and a selection prompt for ambiguous uninstall names.
+- Project version metadata (`0.1.0`, authors, description, repository URL) and CI artifact naming
+  that uses the project version.
+- Pinned GitHub Actions commits and issue forms plus a pull request template.
 - `.opencode/opencode.json`, the shared agent harness configuration.
 - `.gitattributes` that normalizes repository text files and checks them out with CRLF.
 - `install <winget-id>` command: silent, exact winget install with automatic package and source
@@ -29,6 +37,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Split `BcuRunner` into `BcuLocator`, `BcuApplicationList`, `AppNameMatcher`, and
+  `UninstallListWriter`; extracted `PackFile`, `PackageId`, `AppException`/`ExitCodes`, and `Ui`;
+  `ProcessRunner` now implements `IProcessRunner` so tests do not start real processes.
+- Console output now uses Spectre.Console while keeping ASCII table borders and errors on stderr.
 - Moved the application project from the repository root to `src/MyManager/`; every documented
   build, run, and publish command now uses the new path.
 - Extended `.gitignore` for `artifacts/` and stopped ignoring `.opencode/`.

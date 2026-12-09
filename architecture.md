@@ -8,30 +8,47 @@ installation or uninstallation.
 
 | File | Responsibility |
 | ---- | -------------- |
-| `src/MyManager/Program.cs` | Command parsing, usage text, pack file parsing and validation, result summaries, process exit code. |
+| `src/MyManager/Program.cs` | Command parsing, usage, pack orchestration, result summaries, process exit code. |
+| `src/MyManager/PackFile.cs` | Reads and validates the pack JSON before anything is installed. |
+| `src/MyManager/PackageId.cs` | Shared winget package id validation. |
 | `src/MyManager/WingetRunner.cs` | Builds the winget command lines for install and upgrade and classifies winget exit codes. |
-| `src/MyManager/BcuRunner.cs` | Finds or installs BCU-console, lists installed applications, resolves a display name, generates `.bcul` uninstall lists, and runs the uninstall. |
-| `src/MyManager/ProcessRunner.cs` | Starts external processes through `ProcessStartInfo.ArgumentList`, waits for them, optionally captures stdout/stderr, and converts start failures into `AppException`. |
-| `MyManager.csproj` (in `src/MyManager/`) | Project definition: `net8.0`, nullable enabled, assembly name `mymanager`. |
+| `src/MyManager/BcuRunner.cs` | Orchestrates BCU discovery or installation, application listing, selection, and the uninstall. |
+| `src/MyManager/BcuLocator.cs` | Locates `BCU-console.exe` in the bundled and default install folders. |
+| `src/MyManager/BcuApplication.cs` | The BCU JSON list model and its parser. |
+| `src/MyManager/AppNameMatcher.cs` | Exact-then-substring display-name matching. |
+| `src/MyManager/UninstallListWriter.cs` | Writes the temporary `.bcul` exact-match uninstall list. |
+| `src/MyManager/ProcessRunner.cs` | `IProcessRunner` and its implementation: start, wait, and optionally capture a process. |
+| `src/MyManager/AppException.cs` | `AppException` and the documented `ExitCodes`. |
+| `src/MyManager/Ui.cs` | Spectre.Console output helpers; errors go to stderr. |
+| `tests/MyManager.Tests/` | xUnit tests for pack validation, exit-code classification, BCU parsing, matching, list generation, and discovery. |
+| `MyManager.csproj` (in `src/MyManager/`) | `net8.0`, nullable enabled, assembly name `mymanager`, version metadata, Spectre.Console reference. |
 
 ```text
 mymanager.exe
    |
    +-- Program.cs ---------- parses argv, owns exit codes
    |      |
+   |      +-- PackFile ----------> pack JSON validation
+   |      |
    |      +-- WingetRunner -----> winget.exe
    |      |
    |      +-- BcuRunner --------> BCU-console.exe
+   |             |
+   |             +-- BcuLocator, BcuApplicationList, AppNameMatcher, UninstallListWriter
    |
    +-- ProcessRunner ---------> shared process start / wait / capture
+   +-- Ui --------------------> Spectre.Console output
 ```
 
 ## Repository layout
 
 | Path | Purpose |
 | ---- | ------- |
-| `src/MyManager/` | The application project and its single-file sources. |
-| `.github/workflows/build.yml` | CI: build, publish the portable executable, upload the artifact. |
+| `src/MyManager/` | The application project and its sources. |
+| `tests/MyManager.Tests/` | xUnit test project. |
+| `MyManager.sln` | Solution tying the app and test projects together. |
+| `.github/workflows/build.yml` | CI: build, test, publish the portable executable, upload the versioned artifact. |
+| `.github/ISSUE_TEMPLATE/`, `.github/PULL_REQUEST_TEMPLATE.md` | Repository issue forms and pull request template. |
 | `.opencode/opencode.json` | Agent harness configuration, committed with the repository. |
 | `pack.json` | Sample pack file; the default `pack` path, so it stays at the root. |
 | `*.md`, `LICENSE` | User and contributor documentation, plus the MIT license. |
@@ -55,7 +72,7 @@ Any other non-zero code is printed in decimal and hexadecimal and mapped to exit
 
 ### `pack [json_path]`
 
-1. The pack file is read and deserialized into `{ "packages": ["..."] }`.
+1. The pack file is read and validated by `PackFile` before anything is installed.
 2. Every entry is trimmed and validated before the first install, so a typo fails the whole run
    without installing anything.
 3. Packages are installed sequentially through `WingetRunner`. A failure does not stop the run.
@@ -65,19 +82,20 @@ Sequential execution keeps winget output readable and avoids concurrent installe
 
 ### `uninstall <app_name>`
 
-1. **Locate BCU.** `BCU\BCU-console.exe` next to `mymanager.exe`, then
+1. **Locate BCU.** `BcuLocator` checks `BCU\BCU-console.exe` next to `mymanager.exe`, then
    `%ProgramFiles%\BCUninstaller\BCU-console.exe`.
-2. **Install BCU when missing.** Interactive sessions are asked first. Non-interactive sessions
-   install `Klocman.BulkCrapUninstaller` with winget automatically, then look again at the same two
-   locations.
+2. **Install BCU when missing.** Interactive sessions are asked with a Spectre confirmation
+   prompt. Non-interactive sessions install `Klocman.BulkCrapUninstaller` with winget
+   automatically, then look again at the same two locations.
 3. **List installed applications.** `BCU-console.exe list /Q /U /F=json`. With `/F=json` BCU writes
    progress messages to stderr and only the JSON array to stdout, so the stdout stream is parsed
-   with `System.Text.Json` and no human-readable text is involved.
-4. **Resolve the name.** An exact, case-insensitive display-name match wins. Otherwise a unique
-   case-insensitive substring match is used. Multiple matches prompt for a numbered choice;
-   non-interactive ambiguity is an error rather than a guess.
-5. **Write the uninstall list.** BCU-console only uninstalls from a `.bcul` list file, so one is
-   generated in the temporary folder with an exact-match filter:
+   by `BcuApplicationList` with `System.Text.Json`.
+4. **Resolve the name.** `AppNameMatcher` prefers an exact, case-insensitive display-name match.
+   Otherwise it returns the case-insensitive substring matches. A single match is used directly;
+   multiple matches open a Spectre selection prompt; non-interactive ambiguity is an error rather
+   than a guess.
+5. **Write the uninstall list.** `UninstallListWriter` generates a `.bcul` list in the temporary
+   folder with an exact-match filter:
 
    ```xml
    <?xml version="1.0" encoding="utf-8"?>
@@ -119,10 +137,11 @@ success, `1223` means the user cancelled, and anything else is reported as a fai
 ## Continuous integration
 
 `.github/workflows/build.yml` runs for pushes and pull requests targeting `main`, and on manual
-dispatch. It uses a `windows-latest` runner with the .NET 8 SDK, runs the same build and publish
-commands documented in the readme, and uploads `artifacts/publish/mymanager.exe` as the
-`mymanager-win-x64` artifact. The job has `contents: read`; it publishes no release, deploys
-nothing, and uses no secrets.
+dispatch. On a `windows-latest` runner with the .NET 8 SDK it builds the solution, runs the xUnit
+tests, publishes the portable executable, and uploads `artifacts/publish/mymanager.exe` as the
+`mymanager-<version>-win-x64` artifact, where the version comes from the project's `Version`
+property. The actions are pinned to commit SHAs and the job has `contents: read`; it publishes no
+release, deploys nothing, and uses no secrets.
 
 ## Error handling and exit codes
 
@@ -133,9 +152,9 @@ nothing, and uses no secrets.
 | `2` | `ExitCodes.Failure` | Non-zero winget/BCU result, invalid pack file, unresolved application |
 | `3` | `ExitCodes.EnvironmentError` | Pack file missing, external tool could not be started |
 
-Expected failures raise `AppException(message, exitCode)`, which `Main` prints as
-`error: <message>` and returns the carried code. Unexpected exceptions are printed once and mapped
-to `2`; stack traces are not shown to keep console output readable.
+Expected failures raise `AppException(message, exitCode)`, which `Main` prints through Spectre to
+stderr as `error: <message>` and returns the carried code. Unexpected exceptions are printed once
+and mapped to `2`; stack traces are not shown to keep console output readable.
 
 ## Design decisions
 
@@ -151,10 +170,14 @@ to `2`; stack traces are not shown to keep console output readable.
   need. Handling UAC inside a console app would duplicate what Windows already enforces.
 - **No string-built command lines.** `ArgumentList` passes each argument separately, which avoids
   quoting bugs and option injection.
-- **`src/` layout for one project.** Source lives in `src/MyManager/` while docs and the sample
-  pack stay at the root. The layout matches the standard .NET repository shape and leaves room for
-  a test project without moving files again; no solution file is added while only one project
-  exists.
+- **`src/` layout and a solution.** Source lives in `src/MyManager/`, tests in
+  `tests/MyManager.Tests/`, and `MyManager.sln` ties them together; docs and the sample pack stay
+  at the root. This is the standard .NET shape and keeps a later project from forcing a move.
+- **One approved UI dependency.** Spectre.Console renders help, pack summaries and selection
+  prompts. Hand-rolling tables, colors and prompts would be more code for a worse result; table
+  borders stay ASCII and errors are still written to stderr.
+- **Testable seams.** `IProcessRunner` and the extracted BCU helpers keep unit tests away from real
+  winget and BCU invocations.
 - **64-bit assumption.** The documented publish command targets `win-x64`, so
   `SpecialFolder.ProgramFiles` resolves to `C:\Program Files`. A 32-bit build would read
   `C:\Program Files (x86)` instead.
@@ -165,6 +188,8 @@ to `2`; stack traces are not shown to keep console output readable.
   command line.
 - Display names come from BCU's own output and are written into XML through `XDocument`, which
   escapes them; user input never becomes XML markup.
+- Text is escaped before it is written as Spectre markup, so a package id or application name
+  cannot inject markup into the console.
 - The tool runs with the current user's rights. `uninstall` is destructive by design; the selected
   display name is printed before BCU runs.
 - No credentials, tokens, or telemetry are stored or transmitted by `mymanager` itself.
@@ -177,5 +202,5 @@ to `2`; stack traces are not shown to keep console output readable.
 - Only the two winget exit codes listed above are interpreted; every other code is reported
   verbatim.
 - winget and BCU output is localized and is never parsed except for BCU's JSON list.
-- There is no automated test project; CI builds and publishes the executable but does not run a
-  test suite.
+- The interactive prompts (BCU installation confirmation and candidate selection) are exercised
+  manually, not by the unit tests.
