@@ -1,0 +1,24 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- `install <winget-id>` command: silent, exact winget install with automatic package and source
+  agreement acceptance; an already-installed package counts as success.
+- `upgrade` command: silent upgrade of all packages; "no applicable upgrade" counts as success.
+- `pack [json_path]` command: installs every winget id from a JSON pack file one at a time with
+  progress output and a per-package result summary.
+- `uninstall <app_name>` command: locates or installs Bulk Crap Uninstaller, resolves the installed
+  application by display name, and runs an unattended BCU uninstall with VeryGood-confidence
+  leftover cleanup.
+- Shared process runner with exit-code checks, documented application exit codes, and clean error
+  messages for missing tools, invalid pack files, and failed child processes.
+- Sample `pack.json`.
+- MIT license, readme, architecture notes, changelog, contribution guide, code of conduct, security
+  policy, and agent guidance.

@@ -1,0 +1,8 @@
+{
+  "packages": [
+    "Microsoft.PowerToys",
+    "7zip.7zip",
+    "Notepad++.Notepad++",
+    "Microsoft.VisualStudioCode"
+  ]
+}

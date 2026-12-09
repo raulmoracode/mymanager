@@ -1,0 +1,13 @@
+# Build output
+bin/
+obj/
+publish/
+
+# IDE and user files
+.vs/
+.idea/
+*.user
+*.suo
+
+# Local agent harness configuration, not part of the application
+.opencode/

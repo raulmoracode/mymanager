@@ -1,0 +1,64 @@
+# Agent guide
+
+Working notes for AI coding agents (and humans) changing this repository.
+
+## What this project is
+
+`mymanager` is a .NET 8 console application for Windows. It wraps `winget` for installation,
+upgrades, and software packs, and `BCU-console.exe` (Bulk Crap Uninstaller) for unattended
+uninstallation with leftover cleanup. It is a single executable with no libraries of its own.
+
+## Commands
+
+```powershell
+dotnet build MyManager.csproj -c Release
+dotnet run --project MyManager.csproj -- help
+dotnet publish MyManager.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish
+```
+
+There is no automated test project. Verification is a warning-free build plus the manual checks in
+[contributing.md](contributing.md). Never verify a change by uninstalling real applications or
+upgrading system packages; use a nonexistent package id to exercise the winget failure path.
+
+## Layout
+
+| File | Responsibility |
+| ---- | -------------- |
+| `Program.cs` | Argument parsing, usage, pack file parsing, summaries, exit codes. |
+| `WingetRunner.cs` | winget command lines and its exit-code handling. |
+| `BcuRunner.cs` | BCU discovery/install, app list parsing, name resolution, `.bcul` generation, uninstall. |
+| `ProcessRunner.cs` | Process start/wait/capture, `AppException`, `ExitCodes`. |
+| `pack.json` | Sample pack file. |
+| `*.md` | User and contributor documentation. |
+
+## Conventions
+
+- Target `net8.0`; nullable reference types are enabled. Keep the build free of warnings.
+- Use file-scoped namespaces and the existing naming and file layout.
+- Start processes with `ProcessStartInfo.ArgumentList`; never concatenate arguments into a string.
+- Check every child process exit code. Expected failures throw `AppException(message, exitCode)`.
+  A failed operation must never be reported as success.
+- Treat two winget codes as expected states only: `0x8A150061` (already installed) and
+  `0x8A15002B` (no applicable update). Everything else is a failure.
+- Keep console output plain ASCII and explicit. Errors go to stderr with an `error:` prefix.
+- Do not add NuGet packages or third-party dependencies without an approved reason.
+- Do not add configuration files, abstractions, or options that the requirements do not need.
+
+## Documentation must stay in sync
+
+Any change to a command, flag, default, exit code, file layout, or external tool behavior must be
+reflected in `readme.md`, `architecture.md`, and `changelog.md` in the same pull request. Outdated
+documentation is a defect.
+
+## Git and licensing
+
+- Work on a branch, never on `main`, and open a pull request. Follow
+  [contributing.md](contributing.md).
+- Do not commit `bin/`, `obj/`, `publish/`, or `.opencode/`.
+- The project is MIT licensed. Contributions are accepted under the same license.
+
+## Safety
+
+`uninstall` is destructive. Do not run it as an exploratory command, and do not silence its
+selected-application output. When changing `BcuRunner`, preserve the exact display-name match and
+the non-interactive refusal on ambiguity.

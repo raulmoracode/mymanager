@@ -1,0 +1,155 @@
+# mymanager
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![.NET 8](https://img.shields.io/badge/.NET-8.0-512bd4.svg)](https://dotnet.microsoft.com/download/dotnet/8.0)
+
+`mymanager` is a Windows console application that puts two tools behind one command:
+
+- **winget** installs, upgrades, and deploys whole software packs silently.
+- **BCU-console.exe** (Bulk Crap Uninstaller) removes applications together with the leftover
+  files and registry entries BCU can find.
+
+Everything runs from a single portable executable, validates every external process exit code,
+and reports failures instead of hiding them.
+
+## Requirements
+
+- Windows 10 or 11 with App Installer (`winget`) available on `PATH`.
+- The .NET 8 SDK to build from source. The published executable is self-contained.
+- Bulk Crap Uninstaller is optional: `uninstall` installs it with winget when it is missing.
+
+## Getting started
+
+Build the portable executable with the command in
+[Building the portable executable](#building-the-portable-executable), then run:
+
+```powershell
+.\publish\mymanager.exe help
+```
+
+## Commands
+
+### `install <winget-id>`
+
+Silently installs one package. Exactly one argument is accepted.
+
+```powershell
+.\publish\mymanager.exe install Microsoft.PowerToys
+```
+
+Runs:
+
+```text
+winget install --id Microsoft.PowerToys --exact --silent --accept-package-agreements --accept-source-agreements
+```
+
+A package that is already installed is treated as success.
+
+### `upgrade`
+
+Silently installs every available update.
+
+```powershell
+.\publish\mymanager.exe upgrade
+```
+
+Runs:
+
+```text
+winget upgrade --all --silent --accept-package-agreements --accept-source-agreements
+```
+
+When winget reports that no upgrade is applicable, that is treated as success.
+
+### `pack [json_path]`
+
+Installs every package listed in a JSON pack file, one at a time, with progress output and a
+per-package result summary. The default path is `pack.json` in the current directory.
+
+```powershell
+.\publish\mymanager.exe pack
+.\publish\mymanager.exe pack C:\packs\workstation.json
+```
+
+Pack file format:
+
+```json
+{
+  "packages": [
+    "Microsoft.PowerToys",
+    "7zip.7zip",
+    "Notepad++.Notepad++"
+  ]
+}
+```
+
+`packages` must be a non-empty array of winget ids. A missing file, malformed JSON, or empty list
+is rejected before anything is installed. A failed package does not stop the run; the command
+exits with code `2` if any package failed.
+
+### `uninstall <app_name>`
+
+Uninstalls an installed application and cleans up its leftovers with Bulk Crap Uninstaller.
+
+```powershell
+.\publish\mymanager.exe uninstall "Notepad++"
+.\publish\mymanager.exe uninstall "Google Chrome"
+```
+
+The command:
+
+1. Locates `BCU-console.exe` in `BCU\` next to `mymanager.exe` first, then in
+   `%ProgramFiles%\BCUninstaller\BCU-console.exe`.
+2. If BCU is missing, asks for permission to install `Klocman.BulkCrapUninstaller` with winget.
+   With no interactive input available it installs BCU automatically.
+3. Lists installed applications through BCU and resolves the name against their display names:
+   an exact match is preferred, a unique case-insensitive substring is accepted, and an
+   ambiguous match asks you to pick a number. Ambiguity in a non-interactive run is an error.
+4. Writes a temporary `.bcul` uninstall list that matches the selected display name exactly.
+5. Runs `BCU-console.exe uninstall <list>.bcul /Q /U /J=VeryGood`: quiet uninstallers, unattended
+   mode, and VeryGood-confidence leftover cleanup of files and registry entries.
+6. Deletes the temporary list file.
+
+> **Warning:** uninstalling is permanent. The selected application is printed before BCU runs, but
+> there is no dry run and no second confirmation because the command itself is the request.
+
+## Exit codes
+
+| Code | Meaning |
+| ---- | ------- |
+| `0`  | Success |
+| `1`  | Invalid command line or an invalid package id |
+| `2`  | The operation failed (winget, BCU, or the pack file) |
+| `3`  | A required tool or file is missing |
+
+Winget and BCU exit codes are shown in the error message when they are non-zero.
+
+## BCU discovery and installation
+
+`uninstall` needs `BCU-console.exe` and the dependency files that ship with it. Either let
+`mymanager` install BCU with winget, or place a portable BCU folder at `BCU\` beside
+`mymanager.exe`. Copy the whole folder, not only `BCU-console.exe`.
+
+## Documentation
+
+- [architecture.md](architecture.md) — components, command flows, and design decisions.
+- [contributing.md](contributing.md) — development setup and the change workflow.
+- [changelog.md](changelog.md) — notable changes.
+- [code_of_conduct.md](code_of_conduct.md) — community standards.
+- [security.md](security.md) — how to report a vulnerability.
+- [agents.md](agents.md) — guidance for AI coding agents working in this repository.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
+
+## Building the portable executable
+
+From the repository root, with the .NET 8 SDK installed:
+
+```powershell
+dotnet publish MyManager.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish
+```
+
+The result is `publish\mymanager.exe`: one self-contained executable for Windows x64 that runs
+without a .NET installation. The `.pdb` file published next to it is only useful for debugging.
