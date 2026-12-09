@@ -192,8 +192,8 @@ internal static class Program
 
     private static void PrintUsage()
     {
-        AnsiConsole.MarkupLine("[bold cyan]mymanager[/]");
-        AnsiConsole.MarkupLine("[grey]Silent Windows software manager[/]");
+        AnsiConsole.Write(new Rule("mymanager"));
+        AnsiConsole.MarkupLine("Silent Windows software manager");
         AnsiConsole.WriteLine();
 
         var commands = new Table()

@@ -123,7 +123,7 @@ internal sealed class BcuRunner
         {
             if (result.StandardError.Length > 0)
             {
-                Console.Error.WriteLine(result.StandardError.TrimEnd());
+                Ui.ExternalError(result.StandardError.TrimEnd());
             }
 
             throw new AppException(
