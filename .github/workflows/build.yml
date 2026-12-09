@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -24,7 +23,10 @@ jobs:
           dotnet-version: 8.0.x
 
       - name: Build
-        run: dotnet build src/MyManager/MyManager.csproj -c Release --nologo
+        run: dotnet build MyManager.sln -c Release --nologo
+
+      - name: Test
+        run: dotnet test MyManager.sln -c Release --no-build --nologo
 
       - name: Publish portable executable
         run: >
