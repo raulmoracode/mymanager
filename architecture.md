@@ -171,9 +171,9 @@ to `2`; stack traces are not shown to keep console output readable.
   quoting bugs and option injection.
 - **Testable seams.** `IProcessRunner` and the extracted BCU helpers keep unit tests away from real
   winget and BCU invocations.
-- **One approved UI dependency.** Spectre.Console renders the whole CLI chrome — header rule,
-  tables, prompts and diagnostics. Hand-rolling that presentation would be more code for a worse
-  result; everything uses Spectre's default styling, console output is UTF-8 for the box-drawing
+- **One approved UI dependency.** Spectre.Console renders the CLI chrome — help, tables, prompts
+  and diagnostics. Hand-rolling that presentation would be more code for a worse result;
+  everything uses Spectre's default styling, console output is UTF-8 for the box-drawing
   characters, and errors still go to stderr.
 - **`src/` layout and a solution.** Source lives in `src/MyManager/`, tests in
   `tests/MyManager.Tests/`, and `MyManager.sln` ties them together; docs and the sample pack stay
