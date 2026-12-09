@@ -11,10 +11,13 @@ uninstallation with leftover cleanup. It is a single executable with no librarie
 ## Commands
 
 ```powershell
-dotnet build MyManager.csproj -c Release
-dotnet run --project MyManager.csproj -- help
-dotnet publish MyManager.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish
+dotnet build src/MyManager/MyManager.csproj -c Release
+dotnet run --project src/MyManager/MyManager.csproj -- help
+dotnet publish src/MyManager/MyManager.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish
 ```
+
+CI (`.github/workflows/build.yml`) runs the build and publish steps on every pull request and push
+to `main`, and uploads `mymanager.exe` as an artifact.
 
 There is no automated test project. Verification is a warning-free build plus the manual checks in
 [contributing.md](contributing.md). Never verify a change by uninstalling real applications or
@@ -24,11 +27,12 @@ upgrading system packages; use a nonexistent package id to exercise the winget f
 
 | File | Responsibility |
 | ---- | -------------- |
-| `Program.cs` | Argument parsing, usage, pack file parsing, summaries, exit codes. |
-| `WingetRunner.cs` | winget command lines and its exit-code handling. |
-| `BcuRunner.cs` | BCU discovery/install, app list parsing, name resolution, `.bcul` generation, uninstall. |
-| `ProcessRunner.cs` | Process start/wait/capture, `AppException`, `ExitCodes`. |
-| `pack.json` | Sample pack file. |
+| `src/MyManager/Program.cs` | Argument parsing, usage, pack file parsing, summaries, exit codes. |
+| `src/MyManager/WingetRunner.cs` | winget command lines and its exit-code handling. |
+| `src/MyManager/BcuRunner.cs` | BCU discovery/install, app list parsing, name resolution, `.bcul` generation, uninstall. |
+| `src/MyManager/ProcessRunner.cs` | Process start/wait/capture, `AppException`, `ExitCodes`. |
+| `pack.json` | Sample pack file; default path for the `pack` command. |
+| `.github/workflows/build.yml` | CI build, publish, and artifact upload. |
 | `*.md` | User and contributor documentation. |
 
 ## Conventions
@@ -54,7 +58,9 @@ documentation is a defect.
 
 - Work on a branch, never on `main`, and open a pull request. Follow
   [contributing.md](contributing.md).
-- Do not commit `bin/`, `obj/`, `publish/`, or `.opencode/`.
+- Do not commit `bin/`, `obj/`, `publish/`, or `artifacts/`.
+- `.opencode/opencode.json` is committed on purpose. Keep it free of credentials and
+  machine-specific paths.
 - The project is MIT licensed. Contributions are accepted under the same license.
 
 ## Safety

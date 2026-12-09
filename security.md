@@ -50,3 +50,5 @@ Out of scope:
 - `uninstall` is destructive by design: it removes an application and the leftovers BCU finds. The
   resolved display name is printed before BCU runs.
 - The tool stores no credentials, tokens, or telemetry, and sends no data of its own.
+- The GitHub Actions workflow runs with `contents: read`, has no secrets, and only uploads the
+  built executable; it does not publish a release or deploy anything.

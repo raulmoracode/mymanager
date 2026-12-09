@@ -15,16 +15,23 @@ accepted under the [MIT license](LICENSE).
 ## Build and run
 
 ```powershell
-dotnet build MyManager.csproj -c Release
-dotnet run --project MyManager.csproj -- help
-dotnet run --project MyManager.csproj -- pack
+dotnet build src/MyManager/MyManager.csproj -c Release
+dotnet run --project src/MyManager/MyManager.csproj -- help
+dotnet run --project src/MyManager/MyManager.csproj -- pack
 ```
 
 To reproduce the shipped portable binary:
 
 ```powershell
-dotnet publish MyManager.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish
+dotnet publish src/MyManager/MyManager.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish
 ```
+
+## Continuous integration
+
+Every pull request and every push to `main` runs
+[`.github/workflows/build.yml`](.github/workflows/build.yml), which builds and publishes the
+executable. A failing build blocks review. The produced `mymanager-win-x64` artifact contains
+`mymanager.exe` and can be downloaded from the workflow run.
 
 ## Change workflow
 
@@ -64,9 +71,9 @@ into an unrelated fix.
 Run the build and the commands that exercise your change:
 
 ```powershell
-dotnet build MyManager.csproj -c Release
-.\bin\Release\net8.0\mymanager.exe help
-.\bin\Release\net8.0\mymanager.exe pack does-not-exist.json
+dotnet build src/MyManager/MyManager.csproj -c Release
+.\src\MyManager\bin\Release\net8.0\mymanager.exe help
+.\src\MyManager\bin\Release\net8.0\mymanager.exe pack does-not-exist.json
 ```
 
 Expected results: the build reports no warnings or errors, `help` exits `0`, and the missing pack

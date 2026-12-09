@@ -8,11 +8,11 @@ installation or uninstallation.
 
 | File | Responsibility |
 | ---- | -------------- |
-| `Program.cs` | Command parsing, usage text, pack file parsing and validation, result summaries, process exit code. |
-| `WingetRunner.cs` | Builds the winget command lines for install and upgrade and classifies winget exit codes. |
-| `BcuRunner.cs` | Finds or installs BCU-console, lists installed applications, resolves a display name, generates `.bcul` uninstall lists, and runs the uninstall. |
-| `ProcessRunner.cs` | Starts external processes through `ProcessStartInfo.ArgumentList`, waits for them, optionally captures stdout/stderr, and converts start failures into `AppException`. |
-| `pack.json` | Sample software pack consumed by the `pack` command. |
+| `src/MyManager/Program.cs` | Command parsing, usage text, pack file parsing and validation, result summaries, process exit code. |
+| `src/MyManager/WingetRunner.cs` | Builds the winget command lines for install and upgrade and classifies winget exit codes. |
+| `src/MyManager/BcuRunner.cs` | Finds or installs BCU-console, lists installed applications, resolves a display name, generates `.bcul` uninstall lists, and runs the uninstall. |
+| `src/MyManager/ProcessRunner.cs` | Starts external processes through `ProcessStartInfo.ArgumentList`, waits for them, optionally captures stdout/stderr, and converts start failures into `AppException`. |
+| `MyManager.csproj` (in `src/MyManager/`) | Project definition: `net8.0`, nullable enabled, assembly name `mymanager`. |
 
 ```text
 mymanager.exe
@@ -25,6 +25,16 @@ mymanager.exe
    |
    +-- ProcessRunner ---------> shared process start / wait / capture
 ```
+
+## Repository layout
+
+| Path | Purpose |
+| ---- | ------- |
+| `src/MyManager/` | The application project and its single-file sources. |
+| `.github/workflows/build.yml` | CI: build, publish the portable executable, upload the artifact. |
+| `.opencode/opencode.json` | Agent harness configuration, committed with the repository. |
+| `pack.json` | Sample pack file; the default `pack` path, so it stays at the root. |
+| `*.md`, `LICENSE` | User and contributor documentation, plus the MIT license. |
 
 ## Command flows
 
@@ -106,6 +116,14 @@ Sequential execution keeps winget output readable and avoids concurrent installe
 BCU's own progress output is inherited from the console and streams live. Exit code `0` is
 success, `1223` means the user cancelled, and anything else is reported as a failure.
 
+## Continuous integration
+
+`.github/workflows/build.yml` runs for pushes and pull requests targeting `main`, and on manual
+dispatch. It uses a `windows-latest` runner with the .NET 8 SDK, runs the same build and publish
+commands documented in the readme, and uploads `artifacts/publish/mymanager.exe` as the
+`mymanager-win-x64` artifact. The job has `contents: read`; it publishes no release, deploys
+nothing, and uses no secrets.
+
 ## Error handling and exit codes
 
 | Code | Constant | When |
@@ -133,6 +151,10 @@ to `2`; stack traces are not shown to keep console output readable.
   need. Handling UAC inside a console app would duplicate what Windows already enforces.
 - **No string-built command lines.** `ArgumentList` passes each argument separately, which avoids
   quoting bugs and option injection.
+- **`src/` layout for one project.** Source lives in `src/MyManager/` while docs and the sample
+  pack stay at the root. The layout matches the standard .NET repository shape and leaves room for
+  a test project without moving files again; no solution file is added while only one project
+  exists.
 - **64-bit assumption.** The documented publish command targets `win-x64`, so
   `SpecialFolder.ProgramFiles` resolves to `C:\Program Files`. A 32-bit build would read
   `C:\Program Files (x86)` instead.
@@ -155,3 +177,5 @@ to `2`; stack traces are not shown to keep console output readable.
 - Only the two winget exit codes listed above are interpreted; every other code is reported
   verbatim.
 - winget and BCU output is localized and is never parsed except for BCU's JSON list.
+- There is no automated test project; CI builds and publishes the executable but does not run a
+  test suite.

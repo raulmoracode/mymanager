@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- GitHub Actions workflow (`.github/workflows/build.yml`) that builds the project, publishes the
+  portable `win-x64` executable, and uploads `mymanager.exe` as the `mymanager-win-x64` artifact.
+- `.opencode/opencode.json`, the shared agent harness configuration.
+- `.gitattributes` that normalizes repository text files and checks them out with CRLF.
 - `install <winget-id>` command: silent, exact winget install with automatic package and source
   agreement acceptance; an already-installed package counts as success.
 - `upgrade` command: silent upgrade of all packages; "no applicable upgrade" counts as success.
@@ -22,3 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Sample `pack.json`.
 - MIT license, readme, architecture notes, changelog, contribution guide, code of conduct, security
   policy, and agent guidance.
+
+### Changed
+
+- Moved the application project from the repository root to `src/MyManager/`; every documented
+  build, run, and publish command now uses the new path.
+- Extended `.gitignore` for `artifacts/` and stopped ignoring `.opencode/`.
