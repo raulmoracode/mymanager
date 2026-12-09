@@ -29,6 +29,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Split `BcuRunner` into `BcuLocator`, `BcuApplicationList`, `AppNameMatcher`, and
+  `UninstallListWriter`; extracted `PackFile`, `PackageId`, and `AppException`/`ExitCodes`;
+  `ProcessRunner` now implements `IProcessRunner` so the logic can be unit tested.
 - Moved the application project from the repository root to `src/MyManager/`; every documented
   build, run, and publish command now uses the new path.
 - Extended `.gitignore` for `artifacts/` and stopped ignoring `.opencode/`.

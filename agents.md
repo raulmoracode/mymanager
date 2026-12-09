@@ -27,10 +27,17 @@ upgrading system packages; use a nonexistent package id to exercise the winget f
 
 | File | Responsibility |
 | ---- | -------------- |
-| `src/MyManager/Program.cs` | Argument parsing, usage, pack file parsing, summaries, exit codes. |
-| `src/MyManager/WingetRunner.cs` | winget command lines and its exit-code handling. |
-| `src/MyManager/BcuRunner.cs` | BCU discovery/install, app list parsing, name resolution, `.bcul` generation, uninstall. |
-| `src/MyManager/ProcessRunner.cs` | Process start/wait/capture, `AppException`, `ExitCodes`. |
+| `src/MyManager/Program.cs` | Argument parsing, usage, pack orchestration, summaries, exit codes. |
+| `src/MyManager/PackFile.cs` | Pack JSON reading and validation. |
+| `src/MyManager/PackageId.cs` | Package id validation. |
+| `src/MyManager/WingetRunner.cs` | winget command lines and exit-code handling. |
+| `src/MyManager/BcuRunner.cs` | BCU discovery/install, listing, selection, uninstall orchestration. |
+| `src/MyManager/BcuLocator.cs` | `BCU-console.exe` discovery. |
+| `src/MyManager/BcuApplication.cs` | BCU JSON list model and parser. |
+| `src/MyManager/AppNameMatcher.cs` | Exact-then-substring name matching. |
+| `src/MyManager/UninstallListWriter.cs` | `.bcul` uninstall list generation. |
+| `src/MyManager/ProcessRunner.cs` | `IProcessRunner`, process start/wait/capture. |
+| `src/MyManager/AppException.cs` | `AppException`, `ExitCodes`. |
 | `pack.json` | Sample pack file; default path for the `pack` command. |
 | `.github/workflows/build.yml` | CI build, publish, and artifact upload. |
 | `*.md` | User and contributor documentation. |
@@ -39,7 +46,7 @@ upgrading system packages; use a nonexistent package id to exercise the winget f
 
 - Target `net8.0`; nullable reference types are enabled. Keep the build free of warnings.
 - Use file-scoped namespaces and the existing naming and file layout.
-- Start processes with `ProcessStartInfo.ArgumentList`; never concatenate arguments into a string.
+- Start processes through `IProcessRunner`; never concatenate arguments into a string.
 - Check every child process exit code. Expected failures throw `AppException(message, exitCode)`.
   A failed operation must never be reported as success.
 - Treat two winget codes as expected states only: `0x8A150061` (already installed) and

@@ -1,15 +1,8 @@
-using System.Text.Json;
-
 namespace MyManager;
 
 internal static class Program
 {
     private const string DefaultPackFile = "pack.json";
-
-    private static readonly JsonSerializerOptions PackJsonOptions = new()
-    {
-        PropertyNameCaseInsensitive = true,
-    };
 
     private static async Task<int> Main(string[] args)
     {
@@ -37,6 +30,10 @@ internal static class Program
             return ExitCodes.Usage;
         }
 
+        var processRunner = new ProcessRunner();
+        var winget = new WingetRunner(processRunner);
+        var bcu = new BcuRunner(processRunner, winget, AppContext.BaseDirectory);
+
         switch (args[0].ToLowerInvariant())
         {
             case "install":
@@ -46,7 +43,7 @@ internal static class Program
                     return ExitCodes.Usage;
                 }
 
-                return await InstallAsync(args[1]);
+                return await InstallAsync(winget, args[1]);
 
             case "upgrade":
                 if (args.Length != 1)
@@ -55,7 +52,7 @@ internal static class Program
                     return ExitCodes.Usage;
                 }
 
-                return await UpgradeAsync();
+                return await UpgradeAsync(winget);
 
             case "pack":
                 if (args.Length > 2)
@@ -64,7 +61,7 @@ internal static class Program
                     return ExitCodes.Usage;
                 }
 
-                return await PackAsync(args.Length == 2 ? args[1] : DefaultPackFile);
+                return await PackAsync(winget, args.Length == 2 ? args[1] : DefaultPackFile);
 
             case "uninstall":
                 if (args.Length < 2)
@@ -73,7 +70,7 @@ internal static class Program
                     return ExitCodes.Usage;
                 }
 
-                return await UninstallAsync(string.Join(' ', args[1..]));
+                return await UninstallAsync(bcu, string.Join(' ', args[1..]));
 
             case "help":
             case "-h":
@@ -89,16 +86,15 @@ internal static class Program
         }
     }
 
-    private static async Task<int> InstallAsync(string packageId)
+    private static async Task<int> InstallAsync(WingetRunner winget, string packageId)
     {
-        if (!IsValidPackageId(packageId))
+        if (!PackageId.IsValid(packageId))
         {
             Console.Error.WriteLine($"error: '{packageId}' is not a valid winget package id.");
             return ExitCodes.Usage;
         }
 
         Console.WriteLine($"Installing {packageId} ...");
-        var winget = new WingetRunner();
         if (!await winget.InstallAsync(packageId))
         {
             return ExitCodes.Failure;
@@ -108,10 +104,9 @@ internal static class Program
         return ExitCodes.Success;
     }
 
-    private static async Task<int> UpgradeAsync()
+    private static async Task<int> UpgradeAsync(WingetRunner winget)
     {
         Console.WriteLine("Upgrading all winget packages ...");
-        var winget = new WingetRunner();
         if (!await winget.UpgradeAllAsync())
         {
             return ExitCodes.Failure;
@@ -121,52 +116,15 @@ internal static class Program
         return ExitCodes.Success;
     }
 
-    private static async Task<int> PackAsync(string path)
+    private static async Task<int> PackAsync(WingetRunner winget, string path)
     {
-        if (!File.Exists(path))
-        {
-            Console.Error.WriteLine($"error: pack file not found: {path}");
-            return ExitCodes.EnvironmentError;
-        }
-
-        PackDefinition? pack;
-        try
-        {
-            var json = await File.ReadAllTextAsync(path);
-            pack = JsonSerializer.Deserialize<PackDefinition>(json, PackJsonOptions);
-        }
-        catch (JsonException ex)
-        {
-            Console.Error.WriteLine($"error: invalid pack file '{path}': {ex.Message}");
-            return ExitCodes.Failure;
-        }
-
-        if (pack?.Packages is null || pack.Packages.Count == 0)
-        {
-            Console.Error.WriteLine($"error: pack file '{path}' does not define any packages.");
-            return ExitCodes.Failure;
-        }
-
-        for (var index = 0; index < pack.Packages.Count; index++)
-        {
-            var packageId = pack.Packages[index]?.Trim() ?? string.Empty;
-            if (!IsValidPackageId(packageId))
-            {
-                Console.Error.WriteLine(
-                    $"error: package #{index + 1} in '{path}' is not a valid winget package id.");
-                return ExitCodes.Failure;
-            }
-
-            pack.Packages[index] = packageId;
-        }
-
+        var pack = await PackFile.LoadAsync(path);
         Console.WriteLine($"Installing {pack.Packages.Count} package(s) from '{path}'.");
 
-        var winget = new WingetRunner();
         var results = new List<(string PackageId, bool Succeeded)>();
         for (var index = 0; index < pack.Packages.Count; index++)
         {
-            var packageId = pack.Packages[index]!;
+            var packageId = pack.Packages[index];
             Console.WriteLine();
             Console.WriteLine($"[{index + 1}/{pack.Packages.Count}] Installing {packageId}");
 
@@ -186,7 +144,7 @@ internal static class Program
         return failures == 0 ? ExitCodes.Success : ExitCodes.Failure;
     }
 
-    private static async Task<int> UninstallAsync(string appName)
+    private static async Task<int> UninstallAsync(BcuRunner bcu, string appName)
     {
         appName = appName.Trim();
         if (appName.Length == 0)
@@ -195,16 +153,7 @@ internal static class Program
             return ExitCodes.Usage;
         }
 
-        var bcu = new BcuRunner();
         return await bcu.UninstallAsync(appName) ? ExitCodes.Success : ExitCodes.Failure;
-    }
-
-    private static bool IsValidPackageId(string packageId)
-    {
-        return packageId.Length > 0
-            && !packageId.StartsWith('-')
-            && !packageId.Any(char.IsWhiteSpace)
-            && !packageId.Any(char.IsControl);
     }
 
     private static void PrintUsage()
@@ -226,10 +175,5 @@ internal static class Program
               2  operation failed
               3  missing tool or file
             """);
-    }
-
-    private sealed class PackDefinition
-    {
-        public List<string?>? Packages { get; set; }
     }
 }
