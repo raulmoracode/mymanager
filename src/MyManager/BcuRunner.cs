@@ -1,3 +1,5 @@
+using Spectre.Console;
+
 namespace MyManager;
 
 internal sealed class BcuRunner
@@ -37,7 +39,7 @@ internal sealed class BcuRunner
         var listPath = UninstallListWriter.Write(target.DisplayName, Path.GetTempPath());
         try
         {
-            Console.WriteLine($"Uninstalling '{target.DisplayName}' with BCU (quiet, unattended, leftover cleanup).");
+            Ui.Info($"Uninstalling '{target.DisplayName}' with BCU (quiet, unattended, leftover cleanup).");
             var result = await _processRunner.RunAsync(
                 executable,
                 new[] { "uninstall", listPath, "/Q", "/U", "/J=VeryGood" },
@@ -45,17 +47,17 @@ internal sealed class BcuRunner
 
             if (result.ExitCode == ExitCodes.Success)
             {
-                Console.WriteLine($"'{target.DisplayName}' was uninstalled.");
+                Ui.Success($"'{target.DisplayName}' was uninstalled.");
                 return true;
             }
 
             if (result.ExitCode == 1223)
             {
-                Console.Error.WriteLine("error: the BCU uninstall was cancelled.");
+                Ui.Error("the BCU uninstall was cancelled.");
             }
             else
             {
-                Console.Error.WriteLine($"error: BCU-console uninstall failed with exit code {result.ExitCode}.");
+                Ui.Error($"BCU-console uninstall failed with exit code {result.ExitCode}.");
             }
 
             return false;
@@ -74,36 +76,36 @@ internal sealed class BcuRunner
             return executable;
         }
 
-        Console.WriteLine("BCU-console.exe was not found next to the executable or in the default BCUninstaller folder.");
+        Ui.Info("BCU-console.exe was not found next to the executable or in the default BCUninstaller folder.");
         if (Console.IsInputRedirected)
         {
-            Console.WriteLine("No interactive input is available, so BCU is installed with winget automatically.");
+            Ui.Info("No interactive input is available, so BCU is installed with winget automatically.");
         }
         else
         {
-            Console.Write($"Install Bulk Crap Uninstaller with winget (id {BcuPackageId})? [Y/n] ");
-            var answer = Console.ReadLine()?.Trim();
-            var declined = answer is { Length: > 0 }
-                && !answer.Equals("y", StringComparison.OrdinalIgnoreCase)
-                && !answer.Equals("yes", StringComparison.OrdinalIgnoreCase);
-            if (declined)
+            var install = AnsiConsole.Prompt(
+                new ConfirmationPrompt($"Install Bulk Crap Uninstaller with winget (id {BcuPackageId})?")
+                {
+                    DefaultValue = true,
+                });
+            if (!install)
             {
-                Console.Error.WriteLine("error: BCU is required to uninstall applications.");
+                Ui.Error("BCU is required to uninstall applications.");
                 return null;
             }
         }
 
         if (!await _winget.InstallAsync(BcuPackageId))
         {
-            Console.Error.WriteLine("error: Bulk Crap Uninstaller could not be installed.");
+            Ui.Error("Bulk Crap Uninstaller could not be installed.");
             return null;
         }
 
         executable = BcuLocator.Locate(_baseDirectory);
         if (executable is null)
         {
-            Console.Error.WriteLine(
-                $"error: {BcuLocator.ExecutableName} is still missing after installation. " +
+            Ui.Error(
+                $"{BcuLocator.ExecutableName} is still missing after installation. " +
                 $"Expected it in '{BcuLocator.DefaultExecutablePath()}'.");
         }
 
@@ -136,46 +138,28 @@ internal sealed class BcuRunner
     {
         if (matches.Count == 0)
         {
-            Console.Error.WriteLine($"error: no installed application matches '{appName}'.");
-            Console.Error.WriteLine("Run 'BCU-console list' to see the display names of installed applications.");
+            Ui.Error($"no installed application matches '{appName}'.");
+            Ui.Info("Run 'BCU-console list' to see the display names of installed applications.");
             return null;
         }
 
-        return matches.Count == 1 ? matches[0] : PromptForMatch(matches);
-    }
-
-    private static BcuApplication? PromptForMatch(IReadOnlyList<BcuApplication> matches)
-    {
-        Console.WriteLine("Multiple installed applications match:");
-        for (var index = 0; index < matches.Count; index++)
+        if (matches.Count == 1)
         {
-            Console.WriteLine($"  {index + 1}. {Describe(matches[index])}");
+            return matches[0];
         }
 
         if (Console.IsInputRedirected)
         {
-            Console.Error.WriteLine("error: the application name is ambiguous and no interactive input is available.");
-            Console.Error.WriteLine("Use a more specific name and try again.");
+            Ui.Error("the application name is ambiguous and no interactive input is available.");
+            Ui.Info("Use a more specific name and try again.");
             return null;
         }
 
-        while (true)
-        {
-            Console.Write($"Select 1-{matches.Count}: ");
-            var input = Console.ReadLine();
-            if (input is null)
-            {
-                Console.Error.WriteLine("error: no selection was made.");
-                return null;
-            }
-
-            if (int.TryParse(input.Trim(), out var choice) && choice >= 1 && choice <= matches.Count)
-            {
-                return matches[choice - 1];
-            }
-
-            Console.WriteLine("Invalid selection.");
-        }
+        return AnsiConsole.Prompt(
+            new SelectionPrompt<BcuApplication>()
+                .Title("Multiple installed applications match:")
+                .UseConverter(Describe)
+                .AddChoices(matches));
     }
 
     private static string Describe(BcuApplication application) =>
@@ -190,7 +174,7 @@ internal sealed class BcuRunner
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Console.Error.WriteLine($"warning: could not delete temporary uninstall list '{path}': {ex.Message}");
+            Ui.Warning($"could not delete temporary uninstall list '{path}': {ex.Message}");
         }
     }
 }

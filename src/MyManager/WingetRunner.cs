@@ -30,7 +30,7 @@ internal sealed class WingetRunner
         var result = await _processRunner.RunAsync("winget", arguments, captureOutput: false);
         if (result.ExitCode == PackageAlreadyInstalled)
         {
-            Console.WriteLine($"note: {packageId} is already installed.");
+            Ui.Note($"{packageId} is already installed.");
             return true;
         }
 
@@ -46,7 +46,7 @@ internal sealed class WingetRunner
         var result = await _processRunner.RunAsync("winget", arguments, captureOutput: false);
         if (result.ExitCode == UpdateNotApplicable)
         {
-            Console.WriteLine("note: no applicable upgrades were found.");
+            Ui.Note("no applicable upgrades were found.");
             return true;
         }
 
@@ -60,8 +60,7 @@ internal sealed class WingetRunner
             return true;
         }
 
-        Console.Error.WriteLine(
-            $"error: winget {description} failed with exit code 0x{result.ExitCode:X8} ({result.ExitCode}).");
+        Ui.Error($"winget {description} failed with exit code 0x{result.ExitCode:X8} ({result.ExitCode}).");
         return false;
     }
 }

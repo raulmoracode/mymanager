@@ -19,6 +19,7 @@ installation or uninstallation.
 | `src/MyManager/UninstallListWriter.cs` | Writes the temporary `.bcul` exact-match uninstall list. |
 | `src/MyManager/ProcessRunner.cs` | `IProcessRunner` and its implementation: start, wait, and optionally capture a process. |
 | `src/MyManager/AppException.cs` | `AppException` and the documented `ExitCodes`. |
+| `src/MyManager/Ui.cs` | Spectre.Console output helpers; errors go to stderr. |
 | `tests/MyManager.Tests/` | xUnit tests for pack validation, exit-code classification, BCU parsing, matching, list generation, and discovery. |
 | `MyManager.csproj` (in `src/MyManager/`) | `net8.0`, nullable enabled, assembly name `mymanager`. |
 
@@ -89,7 +90,7 @@ Sequential execution keeps winget output readable and avoids concurrent installe
    by `BcuApplicationList` with `System.Text.Json`.
 4. **Resolve the name.** `AppNameMatcher` prefers an exact, case-insensitive display-name match.
    Otherwise it returns the case-insensitive substring matches. A single match is used directly;
-   multiple matches prompt for a numbered choice; non-interactive ambiguity is an error rather
+   multiple matches open a Spectre selection prompt; non-interactive ambiguity is an error rather
    than a guess.
 5. **Write the uninstall list.** `UninstallListWriter` generates a `.bcul` list in the temporary
    folder with an exact-match filter:
@@ -166,8 +167,11 @@ to `2`; stack traces are not shown to keep console output readable.
   need. Handling UAC inside a console app would duplicate what Windows already enforces.
 - **No string-built command lines.** `ArgumentList` passes each argument separately, which avoids
   quoting bugs and option injection.
-- **Testable seams.** `IProcessRunner` and the extracted BCU helpers keep future unit tests away
-  from real winget and BCU invocations.
+- **Testable seams.** `IProcessRunner` and the extracted BCU helpers keep unit tests away from real
+  winget and BCU invocations.
+- **One approved UI dependency.** Spectre.Console renders help, pack summaries and selection
+  prompts. Hand-rolling tables, colors and prompts would be more code for a worse result; table
+  borders stay ASCII and errors are still written to stderr.
 - **`src/` layout and a solution.** Source lives in `src/MyManager/`, tests in
   `tests/MyManager.Tests/`, and `MyManager.sln` ties them together; docs and the sample pack stay
   at the root. This is the standard .NET shape.
@@ -181,6 +185,8 @@ to `2`; stack traces are not shown to keep console output readable.
   command line.
 - Display names come from BCU's own output and are written into XML through `XDocument`, which
   escapes them; user input never becomes XML markup.
+- Text is escaped before it is written as Spectre markup, so a package id or application name
+  cannot inject markup into the console.
 - The tool runs with the current user's rights. `uninstall` is destructive by design; the selected
   display name is printed before BCU runs.
 - No credentials, tokens, or telemetry are stored or transmitted by `mymanager` itself.
@@ -193,3 +199,5 @@ to `2`; stack traces are not shown to keep console output readable.
 - Only the two winget exit codes listed above are interpreted; every other code is reported
   verbatim.
 - winget and BCU output is localized and is never parsed except for BCU's JSON list.
+- The interactive prompts (BCU installation confirmation and candidate selection) are exercised
+  manually, not by the unit tests.

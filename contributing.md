@@ -63,9 +63,10 @@ into an unrelated fix.
 - Check every child process exit code. Expected failures throw
   `AppException(message, ExitCodes.Failure)`; unexpected failures must never be reported as
   success.
-- Keep console output plain ASCII, short, and explicit about what succeeded or failed.
-- Do not add NuGet packages without a justification in the pull request. The application currently
-  uses only the base class library.
+- Render output through `Ui`/Spectre.Console, keep table borders ASCII, escape values written as
+  markup, and send errors to stderr with an `error:` prefix.
+- The approved third-party dependencies are Spectre.Console for the CLI and the xUnit packages in
+  `tests/MyManager.Tests`. Anything else needs a justification in the pull request.
 
 ## Verification
 
