@@ -137,8 +137,9 @@ success, `1223` means the user cancelled, and anything else is reported as a fai
 `.github/workflows/build.yml` runs for pushes and pull requests targeting `main`, and on manual
 dispatch. On a `windows-latest` runner with the .NET 8 SDK it builds the solution, runs the xUnit
 tests, publishes the portable executable, and uploads `artifacts/publish/mymanager.exe` as the
-`mymanager-win-x64` artifact. The job has `contents: read`; it publishes no release, deploys
-nothing, and uses no secrets.
+`mymanager-<version>-win-x64` artifact, where the version comes from the project's `Version`
+property. The actions are pinned to commit SHAs and the job has `contents: read`; it publishes no
+release, deploys nothing, and uses no secrets.
 
 ## Error handling and exit codes
 

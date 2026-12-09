@@ -32,6 +32,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spectre.Console-based CLI output: styled status lines, ASCII-bordered help and pack summary
   tables, a confirmation prompt for installing BCU, and a selection prompt for ambiguous uninstall
   names.
+- Project version metadata (`0.1.0`, authors, description, repository URL) and CI artifact naming
+  that uses the project version.
+- GitHub Actions pinned to commit SHAs.
 
 ### Changed
 
