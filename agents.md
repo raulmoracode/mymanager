@@ -40,6 +40,7 @@ or upgrading system packages; use a nonexistent package id to exercise the winge
 | `src/MyManager/UninstallListWriter.cs` | `.bcul` uninstall list generation. |
 | `src/MyManager/ProcessRunner.cs` | `IProcessRunner`, process start/wait/capture. |
 | `src/MyManager/AppException.cs` | `AppException`, `ExitCodes`. |
+| `src/MyManager/Ui.cs` | Spectre.Console output helpers. |
 | `tests/MyManager.Tests/` | xUnit tests. |
 | `MyManager.sln` | Solution with the app and test projects. |
 | `pack.json` | Sample pack file; default path for the `pack` command. |
@@ -55,8 +56,10 @@ or upgrading system packages; use a nonexistent package id to exercise the winge
   A failed operation must never be reported as success.
 - Treat two winget codes as expected states only: `0x8A150061` (already installed) and
   `0x8A15002B` (no applicable update). Everything else is a failure.
-- Keep console output plain ASCII and explicit. Errors go to stderr with an `error:` prefix.
-- Do not add NuGet packages or third-party dependencies without an approved reason.
+- Render output through `Ui`/Spectre.Console, keep table borders ASCII, escape values written as
+  markup, and keep errors on stderr with an `error:` prefix.
+- The approved third-party dependencies are Spectre.Console for the CLI and the xUnit packages in
+  `tests/MyManager.Tests`. Anything else needs an approved reason.
 - Do not add configuration files, abstractions, or options that the requirements do not need.
 
 ## Documentation must stay in sync
