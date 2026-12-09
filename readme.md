@@ -11,9 +11,9 @@
 
 Everything runs from a single portable executable, validates every external process exit code,
 and reports failures instead of hiding them. Output is rendered with
-[Spectre.Console](https://spectreconsole.net/): styled status lines, ASCII-bordered tables, and a
-selection prompt when an uninstall name is ambiguous, while winget and BCU output still streams
-live.
+[Spectre.Console](https://spectreconsole.net/): a default-style header rule, styled status lines,
+default-border tables, and a selection prompt when an uninstall name is ambiguous, while winget
+and BCU output still streams live.
 
 ## Requirements
 

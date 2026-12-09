@@ -1,3 +1,4 @@
+using System.Text;
 using Spectre.Console;
 
 namespace MyManager;
@@ -8,6 +9,17 @@ internal static class Program
 
     private static async Task<int> Main(string[] args)
     {
+        // Spectre's default borders are box-drawing characters, so the console must speak
+        // UTF-8. The BOM is suppressed to keep redirected output clean.
+        try
+        {
+            Console.OutputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+        }
+        catch (IOException)
+        {
+            // A host without a console cannot set an encoding; Spectre falls back to the default.
+        }
+
         try
         {
             return await RunAsync(args);
@@ -145,7 +157,6 @@ internal static class Program
         var failures = results.Count(result => !result.Succeeded);
 
         var table = new Table()
-            .Border(TableBorder.Ascii)
             .Title($"Pack: {Markup.Escape(path)}");
         table.AddColumn("Package");
         table.AddColumn("Result");
@@ -181,12 +192,11 @@ internal static class Program
 
     private static void PrintUsage()
     {
-        AnsiConsole.MarkupLine("[bold cyan]mymanager[/]");
-        AnsiConsole.MarkupLine("[grey]Silent Windows software manager[/]");
+        AnsiConsole.Write(new Rule("mymanager"));
+        AnsiConsole.MarkupLine("Silent Windows software manager");
         AnsiConsole.WriteLine();
 
         var commands = new Table()
-            .Border(TableBorder.Ascii)
             .AddColumn("Command")
             .AddColumn("Description");
         commands.AddRow(Markup.Escape("install <winget-id>"), "Silently install one package.");
@@ -198,7 +208,6 @@ internal static class Program
         AnsiConsole.WriteLine();
 
         var codes = new Table()
-            .Border(TableBorder.Ascii)
             .Title("Exit codes")
             .AddColumn("Code")
             .AddColumn("Meaning");

@@ -57,8 +57,8 @@ or upgrading system packages; use a nonexistent package id to exercise the winge
   A failed operation must never be reported as success.
 - Treat two winget codes as expected states only: `0x8A150061` (already installed) and
   `0x8A15002B` (no applicable update). Everything else is a failure.
-- Render output through `Ui`/Spectre.Console, keep table borders ASCII, escape values written as
-  markup, and keep errors on stderr with an `error:` prefix.
+- Render output through `Ui`/Spectre.Console with Spectre's default styling, write console output
+  as UTF-8, escape values written as markup, and keep errors on stderr with an `error:` prefix.
 - The approved third-party dependencies are Spectre.Console for the CLI and the xUnit packages in
   `tests/MyManager.Tests`. Anything else needs an approved reason.
 - Do not add configuration files, abstractions, or options that the requirements do not need.

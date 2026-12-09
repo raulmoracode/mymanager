@@ -25,6 +25,10 @@ internal static class Ui
     public static void Error(string message) =>
         ErrorConsole.MarkupLine($"[red]error:[/] {Markup.Escape(message)}");
 
+    /// <summary>Writes an external tool's diagnostic to stderr without reinterpreting it.</summary>
+    public static void ExternalError(string message) =>
+        ErrorConsole.MarkupLine(Markup.Escape(message));
+
     public static void Result(bool succeeded) =>
         AnsiConsole.MarkupLine(succeeded ? "      [green]ok[/]" : "      [red]failed[/]");
 }
