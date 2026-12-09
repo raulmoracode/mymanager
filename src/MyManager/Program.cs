@@ -192,29 +192,26 @@ internal static class Program
 
     private static void PrintUsage()
     {
-        AnsiConsole.Write(new Rule("mymanager"));
-        AnsiConsole.MarkupLine("Silent Windows software manager");
+        var version = typeof(Program).Assembly.GetName().Version?.ToString(3);
+        AnsiConsole.MarkupLine(version is null ? "[bold]mymanager[/]" : $"[bold]mymanager[/] [grey]{version}[/]");
+        AnsiConsole.MarkupLine("[grey]Silent Windows software manager[/]");
         AnsiConsole.WriteLine();
 
-        var commands = new Table()
-            .AddColumn("Command")
-            .AddColumn("Description");
-        commands.AddRow(Markup.Escape("install <winget-id>"), "Silently install one package.");
-        commands.AddRow(Markup.Escape("upgrade"), "Silently upgrade all packages.");
-        commands.AddRow(Markup.Escape("pack [json_path]"), "Install every winget id in a pack file (default: pack.json).");
-        commands.AddRow(Markup.Escape("uninstall <app_name>"), "Uninstall an installed application with BCU, including leftover cleanup.");
-        commands.AddRow(Markup.Escape("help"), "Show this help.");
-        AnsiConsole.Write(commands);
-        AnsiConsole.WriteLine();
+        (string Syntax, string Description)[] commands =
+        {
+            ("install <winget-id>", "Install one package silently."),
+            ("upgrade", "Upgrade all packages silently."),
+            ("pack [json_path]", "Install the packages from a pack file."),
+            ("uninstall <app_name>", "Uninstall an app and clean leftovers with BCU."),
+            ("help", "Show this help."),
+        };
 
-        var codes = new Table()
-            .Title("Exit codes")
-            .AddColumn("Code")
-            .AddColumn("Meaning");
-        codes.AddRow("0", "success");
-        codes.AddRow("1", "invalid command line");
-        codes.AddRow("2", "operation failed");
-        codes.AddRow("3", "missing tool or file");
-        AnsiConsole.Write(codes);
+        foreach (var (syntax, description) in commands)
+        {
+            AnsiConsole.WriteLine($"  mymanager {syntax.PadRight(20)}  {description}");
+        }
+
+        AnsiConsole.WriteLine();
+        AnsiConsole.WriteLine("Exit codes: 0 success, 1 usage, 2 failure, 3 missing tool or file");
     }
 }
