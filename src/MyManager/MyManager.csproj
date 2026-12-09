@@ -8,6 +8,19 @@
     <AssemblyName>mymanager</AssemblyName>
     <RootNamespace>MyManager</RootNamespace>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <Version>0.1.0</Version>
+    <Authors>raulmoracode</Authors>
+    <Description>Silent Windows software manager: winget installs, software packs, and BCU uninstalls.</Description>
+    <RepositoryUrl>https://github.com/raulmoracode/mymanager</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
   </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Spectre.Console" Version="0.57.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="MyManager.Tests" />
+  </ItemGroup>
 
 </Project>

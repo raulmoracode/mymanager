@@ -1,15 +1,10 @@
-using System.Text.Json;
+using Spectre.Console;
 
 namespace MyManager;
 
 internal static class Program
 {
     private const string DefaultPackFile = "pack.json";
-
-    private static readonly JsonSerializerOptions PackJsonOptions = new()
-    {
-        PropertyNameCaseInsensitive = true,
-    };
 
     private static async Task<int> Main(string[] args)
     {
@@ -19,12 +14,12 @@ internal static class Program
         }
         catch (AppException ex)
         {
-            Console.Error.WriteLine($"error: {ex.Message}");
+            Ui.Error(ex.Message);
             return ex.ExitCode;
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"error: unexpected failure: {ex.Message}");
+            Ui.Error($"unexpected failure: {ex.Message}");
             return ExitCodes.Failure;
         }
     }
@@ -37,6 +32,10 @@ internal static class Program
             return ExitCodes.Usage;
         }
 
+        var processRunner = new ProcessRunner();
+        var winget = new WingetRunner(processRunner);
+        var bcu = new BcuRunner(processRunner, winget, AppContext.BaseDirectory);
+
         switch (args[0].ToLowerInvariant())
         {
             case "install":
@@ -46,7 +45,7 @@ internal static class Program
                     return ExitCodes.Usage;
                 }
 
-                return await InstallAsync(args[1]);
+                return await InstallAsync(winget, args[1]);
 
             case "upgrade":
                 if (args.Length != 1)
@@ -55,7 +54,7 @@ internal static class Program
                     return ExitCodes.Usage;
                 }
 
-                return await UpgradeAsync();
+                return await UpgradeAsync(winget);
 
             case "pack":
                 if (args.Length > 2)
@@ -64,7 +63,7 @@ internal static class Program
                     return ExitCodes.Usage;
                 }
 
-                return await PackAsync(args.Length == 2 ? args[1] : DefaultPackFile);
+                return await PackAsync(winget, args.Length == 2 ? args[1] : DefaultPackFile);
 
             case "uninstall":
                 if (args.Length < 2)
@@ -73,7 +72,7 @@ internal static class Program
                     return ExitCodes.Usage;
                 }
 
-                return await UninstallAsync(string.Join(' ', args[1..]));
+                return await UninstallAsync(bcu, string.Join(' ', args[1..]));
 
             case "help":
             case "-h":
@@ -82,154 +81,131 @@ internal static class Program
                 return ExitCodes.Success;
 
             default:
-                Console.Error.WriteLine($"error: unknown command '{args[0]}'.");
-                Console.Error.WriteLine();
+                Ui.Error($"unknown command '{args[0]}'.");
+                AnsiConsole.WriteLine();
                 PrintUsage();
                 return ExitCodes.Usage;
         }
     }
 
-    private static async Task<int> InstallAsync(string packageId)
+    private static async Task<int> InstallAsync(WingetRunner winget, string packageId)
     {
-        if (!IsValidPackageId(packageId))
+        if (!PackageId.IsValid(packageId))
         {
-            Console.Error.WriteLine($"error: '{packageId}' is not a valid winget package id.");
+            Ui.Error($"'{packageId}' is not a valid winget package id.");
             return ExitCodes.Usage;
         }
 
-        Console.WriteLine($"Installing {packageId} ...");
-        var winget = new WingetRunner();
+        Ui.Info($"Installing {packageId} ...");
         if (!await winget.InstallAsync(packageId))
         {
             return ExitCodes.Failure;
         }
 
-        Console.WriteLine($"Installed {packageId}.");
+        Ui.Success($"Installed {packageId}.");
         return ExitCodes.Success;
     }
 
-    private static async Task<int> UpgradeAsync()
+    private static async Task<int> UpgradeAsync(WingetRunner winget)
     {
-        Console.WriteLine("Upgrading all winget packages ...");
-        var winget = new WingetRunner();
+        Ui.Info("Upgrading all winget packages ...");
         if (!await winget.UpgradeAllAsync())
         {
             return ExitCodes.Failure;
         }
 
-        Console.WriteLine("Upgrade finished.");
+        Ui.Success("Upgrade finished.");
         return ExitCodes.Success;
     }
 
-    private static async Task<int> PackAsync(string path)
+    private static async Task<int> PackAsync(WingetRunner winget, string path)
     {
-        if (!File.Exists(path))
-        {
-            Console.Error.WriteLine($"error: pack file not found: {path}");
-            return ExitCodes.EnvironmentError;
-        }
+        var pack = await PackFile.LoadAsync(path);
+        Ui.Info($"Installing {pack.Packages.Count} package(s) from '{path}'.");
 
-        PackDefinition? pack;
-        try
-        {
-            var json = await File.ReadAllTextAsync(path);
-            pack = JsonSerializer.Deserialize<PackDefinition>(json, PackJsonOptions);
-        }
-        catch (JsonException ex)
-        {
-            Console.Error.WriteLine($"error: invalid pack file '{path}': {ex.Message}");
-            return ExitCodes.Failure;
-        }
-
-        if (pack?.Packages is null || pack.Packages.Count == 0)
-        {
-            Console.Error.WriteLine($"error: pack file '{path}' does not define any packages.");
-            return ExitCodes.Failure;
-        }
-
-        for (var index = 0; index < pack.Packages.Count; index++)
-        {
-            var packageId = pack.Packages[index]?.Trim() ?? string.Empty;
-            if (!IsValidPackageId(packageId))
-            {
-                Console.Error.WriteLine(
-                    $"error: package #{index + 1} in '{path}' is not a valid winget package id.");
-                return ExitCodes.Failure;
-            }
-
-            pack.Packages[index] = packageId;
-        }
-
-        Console.WriteLine($"Installing {pack.Packages.Count} package(s) from '{path}'.");
-
-        var winget = new WingetRunner();
         var results = new List<(string PackageId, bool Succeeded)>();
         for (var index = 0; index < pack.Packages.Count; index++)
         {
-            var packageId = pack.Packages[index]!;
-            Console.WriteLine();
-            Console.WriteLine($"[{index + 1}/{pack.Packages.Count}] Installing {packageId}");
+            var packageId = pack.Packages[index];
+            Ui.Info($"[{index + 1}/{pack.Packages.Count}] Installing {packageId}");
 
             var succeeded = await winget.InstallAsync(packageId);
             results.Add((packageId, succeeded));
-            Console.WriteLine(succeeded ? "      ok" : "      failed");
+            Ui.Result(succeeded);
         }
 
         var failures = results.Count(result => !result.Succeeded);
-        Console.WriteLine();
-        Console.WriteLine($"Pack '{path}': {results.Count - failures} succeeded, {failures} failed.");
-        foreach (var (packageId, succeeded) in results)
-        {
-            Console.WriteLine($"  {(succeeded ? "ok  " : "fail")} {packageId}");
-        }
+        PrintPackSummary(path, results);
 
         return failures == 0 ? ExitCodes.Success : ExitCodes.Failure;
     }
 
-    private static async Task<int> UninstallAsync(string appName)
+    private static void PrintPackSummary(string path, IReadOnlyList<(string PackageId, bool Succeeded)> results)
+    {
+        var failures = results.Count(result => !result.Succeeded);
+
+        var table = new Table()
+            .Border(TableBorder.Ascii)
+            .Title($"Pack: {Markup.Escape(path)}");
+        table.AddColumn("Package");
+        table.AddColumn("Result");
+        foreach (var (packageId, succeeded) in results)
+        {
+            table.AddRow(Markup.Escape(packageId), succeeded ? "[green]ok[/]" : "[red]failed[/]");
+        }
+
+        AnsiConsole.WriteLine();
+        AnsiConsole.Write(table);
+
+        if (failures == 0)
+        {
+            Ui.Success($"{results.Count} succeeded, 0 failed.");
+        }
+        else
+        {
+            Ui.Error($"{results.Count - failures} succeeded, {failures} failed.");
+        }
+    }
+
+    private static async Task<int> UninstallAsync(BcuRunner bcu, string appName)
     {
         appName = appName.Trim();
         if (appName.Length == 0)
         {
-            Console.Error.WriteLine("error: application name cannot be empty.");
+            Ui.Error("application name cannot be empty.");
             return ExitCodes.Usage;
         }
 
-        var bcu = new BcuRunner();
         return await bcu.UninstallAsync(appName) ? ExitCodes.Success : ExitCodes.Failure;
-    }
-
-    private static bool IsValidPackageId(string packageId)
-    {
-        return packageId.Length > 0
-            && !packageId.StartsWith('-')
-            && !packageId.Any(char.IsWhiteSpace)
-            && !packageId.Any(char.IsControl);
     }
 
     private static void PrintUsage()
     {
-        Console.WriteLine(
-            """
-            mymanager - silent Windows software manager
+        AnsiConsole.MarkupLine("[bold cyan]mymanager[/]");
+        AnsiConsole.MarkupLine("[grey]Silent Windows software manager[/]");
+        AnsiConsole.WriteLine();
 
-            Usage:
-              mymanager install <winget-id>     Silently install one package.
-              mymanager upgrade                 Silently upgrade all packages.
-              mymanager pack [json_path]        Install every winget id in a pack file (default: pack.json).
-              mymanager uninstall <app_name>    Uninstall an installed application with BCU, including leftover cleanup.
-              mymanager help                    Show this help.
+        var commands = new Table()
+            .Border(TableBorder.Ascii)
+            .AddColumn("Command")
+            .AddColumn("Description");
+        commands.AddRow(Markup.Escape("install <winget-id>"), "Silently install one package.");
+        commands.AddRow(Markup.Escape("upgrade"), "Silently upgrade all packages.");
+        commands.AddRow(Markup.Escape("pack [json_path]"), "Install every winget id in a pack file (default: pack.json).");
+        commands.AddRow(Markup.Escape("uninstall <app_name>"), "Uninstall an installed application with BCU, including leftover cleanup.");
+        commands.AddRow(Markup.Escape("help"), "Show this help.");
+        AnsiConsole.Write(commands);
+        AnsiConsole.WriteLine();
 
-            Exit codes:
-              0  success
-              1  invalid command line
-              2  operation failed
-              3  missing tool or file
-            """);
-    }
-
-    private sealed class PackDefinition
-    {
-        public List<string?>? Packages { get; set; }
+        var codes = new Table()
+            .Border(TableBorder.Ascii)
+            .Title("Exit codes")
+            .AddColumn("Code")
+            .AddColumn("Meaning");
+        codes.AddRow("0", "success");
+        codes.AddRow("1", "invalid command line");
+        codes.AddRow("2", "operation failed");
+        codes.AddRow("3", "missing tool or file");
+        AnsiConsole.Write(codes);
     }
 }
