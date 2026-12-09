@@ -56,9 +56,9 @@ into an unrelated fix.
 
 - Target `net8.0`; nullable reference types are enabled and warnings should stay at zero.
 - Use file-scoped namespaces and the existing file layout. `Program.cs` owns argument parsing and
-  user-facing output; `WingetRunner` and `BcuRunner` own the command lines for their tools.
-- Start external processes with `ProcessStartInfo.ArgumentList`. Never build a command string by
-  concatenating arguments.
+  presentation, `PackFile` owns pack validation, and each `Bcu*` helper owns one concern.
+- Start external processes through `IProcessRunner`. Never build a command string by concatenating
+  arguments.
 - Check every child process exit code. Expected failures throw
   `AppException(message, ExitCodes.Failure)`; unexpected failures must never be reported as
   success.

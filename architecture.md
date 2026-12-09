@@ -8,20 +8,31 @@ installation or uninstallation.
 
 | File | Responsibility |
 | ---- | -------------- |
-| `src/MyManager/Program.cs` | Command parsing, usage text, pack file parsing and validation, result summaries, process exit code. |
+| `src/MyManager/Program.cs` | Command parsing, usage, pack orchestration, result summaries, process exit code. |
+| `src/MyManager/PackFile.cs` | Reads and validates the pack JSON before anything is installed. |
+| `src/MyManager/PackageId.cs` | Shared winget package id validation. |
 | `src/MyManager/WingetRunner.cs` | Builds the winget command lines for install and upgrade and classifies winget exit codes. |
-| `src/MyManager/BcuRunner.cs` | Finds or installs BCU-console, lists installed applications, resolves a display name, generates `.bcul` uninstall lists, and runs the uninstall. |
-| `src/MyManager/ProcessRunner.cs` | Starts external processes through `ProcessStartInfo.ArgumentList`, waits for them, optionally captures stdout/stderr, and converts start failures into `AppException`. |
-| `MyManager.csproj` (in `src/MyManager/`) | Project definition: `net8.0`, nullable enabled, assembly name `mymanager`. |
+| `src/MyManager/BcuRunner.cs` | Orchestrates BCU discovery or installation, application listing, selection, and the uninstall. |
+| `src/MyManager/BcuLocator.cs` | Locates `BCU-console.exe` in the bundled and default install folders. |
+| `src/MyManager/BcuApplication.cs` | The BCU JSON list model and its parser. |
+| `src/MyManager/AppNameMatcher.cs` | Exact-then-substring display-name matching. |
+| `src/MyManager/UninstallListWriter.cs` | Writes the temporary `.bcul` exact-match uninstall list. |
+| `src/MyManager/ProcessRunner.cs` | `IProcessRunner` and its implementation: start, wait, and optionally capture a process. |
+| `src/MyManager/AppException.cs` | `AppException` and the documented `ExitCodes`. |
+| `MyManager.csproj` (in `src/MyManager/`) | `net8.0`, nullable enabled, assembly name `mymanager`. |
 
 ```text
 mymanager.exe
    |
    +-- Program.cs ---------- parses argv, owns exit codes
    |      |
+   |      +-- PackFile ----------> pack JSON validation
+   |      |
    |      +-- WingetRunner -----> winget.exe
    |      |
    |      +-- BcuRunner --------> BCU-console.exe
+   |             |
+   |             +-- BcuLocator, BcuApplicationList, AppNameMatcher, UninstallListWriter
    |
    +-- ProcessRunner ---------> shared process start / wait / capture
 ```
@@ -55,7 +66,7 @@ Any other non-zero code is printed in decimal and hexadecimal and mapped to exit
 
 ### `pack [json_path]`
 
-1. The pack file is read and deserialized into `{ "packages": ["..."] }`.
+1. The pack file is read and validated by `PackFile` before anything is installed.
 2. Every entry is trimmed and validated before the first install, so a typo fails the whole run
    without installing anything.
 3. Packages are installed sequentially through `WingetRunner`. A failure does not stop the run.
@@ -65,19 +76,20 @@ Sequential execution keeps winget output readable and avoids concurrent installe
 
 ### `uninstall <app_name>`
 
-1. **Locate BCU.** `BCU\BCU-console.exe` next to `mymanager.exe`, then
+1. **Locate BCU.** `BcuLocator` checks `BCU\BCU-console.exe` next to `mymanager.exe`, then
    `%ProgramFiles%\BCUninstaller\BCU-console.exe`.
 2. **Install BCU when missing.** Interactive sessions are asked first. Non-interactive sessions
    install `Klocman.BulkCrapUninstaller` with winget automatically, then look again at the same two
    locations.
 3. **List installed applications.** `BCU-console.exe list /Q /U /F=json`. With `/F=json` BCU writes
    progress messages to stderr and only the JSON array to stdout, so the stdout stream is parsed
-   with `System.Text.Json` and no human-readable text is involved.
-4. **Resolve the name.** An exact, case-insensitive display-name match wins. Otherwise a unique
-   case-insensitive substring match is used. Multiple matches prompt for a numbered choice;
-   non-interactive ambiguity is an error rather than a guess.
-5. **Write the uninstall list.** BCU-console only uninstalls from a `.bcul` list file, so one is
-   generated in the temporary folder with an exact-match filter:
+   by `BcuApplicationList` with `System.Text.Json`.
+4. **Resolve the name.** `AppNameMatcher` prefers an exact, case-insensitive display-name match.
+   Otherwise it returns the case-insensitive substring matches. A single match is used directly;
+   multiple matches prompt for a numbered choice; non-interactive ambiguity is an error rather
+   than a guess.
+5. **Write the uninstall list.** `UninstallListWriter` generates a `.bcul` list in the temporary
+   folder with an exact-match filter:
 
    ```xml
    <?xml version="1.0" encoding="utf-8"?>
@@ -151,6 +163,8 @@ to `2`; stack traces are not shown to keep console output readable.
   need. Handling UAC inside a console app would duplicate what Windows already enforces.
 - **No string-built command lines.** `ArgumentList` passes each argument separately, which avoids
   quoting bugs and option injection.
+- **Testable seams.** `IProcessRunner` and the extracted BCU helpers keep future unit tests away
+  from real winget and BCU invocations.
 - **`src/` layout for one project.** Source lives in `src/MyManager/` while docs and the sample
   pack stay at the root. The layout matches the standard .NET repository shape and leaves room for
   a test project without moving files again; no solution file is added while only one project
