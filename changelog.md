@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Project version metadata (`0.1.0`, authors, description, repository URL) and CI artifact naming
   that uses the project version.
 - GitHub Actions pinned to commit SHAs.
+- Issue forms (bug report, feature request), an issue chooser config, and a pull request template.
 
 ### Changed
 
