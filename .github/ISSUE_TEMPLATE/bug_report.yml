@@ -1,0 +1,56 @@
+name: Bug report
+description: Report behavior that does not match the documentation.
+title: "fix: "
+labels: ["type:fix"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Do not include secrets, tokens or personal data.
+        Security vulnerabilities go through the private route in the security policy, not here.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: The command you ran and the output it printed.
+      placeholder: |
+        Command: mymanager ...
+        Output: ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: mymanager version or commit
+      placeholder: 0.1.0 or 3bc896f
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: Windows 11 24H2
+    validations:
+      required: true
+  - type: input
+    id: winget
+    attributes:
+      label: winget version
+      description: Output of `winget --version`.
+    validations:
+      required: false
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Confirmations
+      options:
+        - label: I searched existing issues and found no duplicate.
+          required: true
+        - label: This is not a security vulnerability; those use the private security route.
+          required: true

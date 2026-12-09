@@ -47,6 +47,7 @@ mymanager.exe
 | `tests/MyManager.Tests/` | xUnit test project. |
 | `MyManager.sln` | Solution tying the app and test projects together. |
 | `.github/workflows/build.yml` | CI: build, test, publish the portable executable, upload the artifact. |
+| `.github/ISSUE_TEMPLATE/`, `.github/PULL_REQUEST_TEMPLATE.md` | Repository issue forms and pull request template. |
 | `.opencode/opencode.json` | Agent harness configuration, committed with the repository. |
 | `pack.json` | Sample pack file; the default `pack` path, so it stays at the root. |
 | `*.md`, `LICENSE` | User and contributor documentation, plus the MIT license. |
