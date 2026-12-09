@@ -26,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Sample `pack.json`.
 - MIT license, readme, architecture notes, changelog, contribution guide, code of conduct, security
   policy, and agent guidance.
+- xUnit test project (`tests/MyManager.Tests`) covering pack validation, winget exit-code
+  classification, BCU JSON parsing, name matching, `.bcul` generation, and BCU discovery.
+- Solution file and a CI test step that runs the suite on every pull request and push to `main`.
 
 ### Changed
 

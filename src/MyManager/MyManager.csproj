@@ -9,5 +9,8 @@
     <RootNamespace>MyManager</RootNamespace>
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="MyManager.Tests" />
+  </ItemGroup>
 
 </Project>

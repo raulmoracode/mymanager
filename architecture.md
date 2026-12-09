@@ -19,6 +19,7 @@ installation or uninstallation.
 | `src/MyManager/UninstallListWriter.cs` | Writes the temporary `.bcul` exact-match uninstall list. |
 | `src/MyManager/ProcessRunner.cs` | `IProcessRunner` and its implementation: start, wait, and optionally capture a process. |
 | `src/MyManager/AppException.cs` | `AppException` and the documented `ExitCodes`. |
+| `tests/MyManager.Tests/` | xUnit tests for pack validation, exit-code classification, BCU parsing, matching, list generation, and discovery. |
 | `MyManager.csproj` (in `src/MyManager/`) | `net8.0`, nullable enabled, assembly name `mymanager`. |
 
 ```text
@@ -41,8 +42,10 @@ mymanager.exe
 
 | Path | Purpose |
 | ---- | ------- |
-| `src/MyManager/` | The application project and its single-file sources. |
-| `.github/workflows/build.yml` | CI: build, publish the portable executable, upload the artifact. |
+| `src/MyManager/` | The application project and its sources. |
+| `tests/MyManager.Tests/` | xUnit test project. |
+| `MyManager.sln` | Solution tying the app and test projects together. |
+| `.github/workflows/build.yml` | CI: build, test, publish the portable executable, upload the artifact. |
 | `.opencode/opencode.json` | Agent harness configuration, committed with the repository. |
 | `pack.json` | Sample pack file; the default `pack` path, so it stays at the root. |
 | `*.md`, `LICENSE` | User and contributor documentation, plus the MIT license. |
@@ -131,8 +134,8 @@ success, `1223` means the user cancelled, and anything else is reported as a fai
 ## Continuous integration
 
 `.github/workflows/build.yml` runs for pushes and pull requests targeting `main`, and on manual
-dispatch. It uses a `windows-latest` runner with the .NET 8 SDK, runs the same build and publish
-commands documented in the readme, and uploads `artifacts/publish/mymanager.exe` as the
+dispatch. On a `windows-latest` runner with the .NET 8 SDK it builds the solution, runs the xUnit
+tests, publishes the portable executable, and uploads `artifacts/publish/mymanager.exe` as the
 `mymanager-win-x64` artifact. The job has `contents: read`; it publishes no release, deploys
 nothing, and uses no secrets.
 
@@ -165,10 +168,9 @@ to `2`; stack traces are not shown to keep console output readable.
   quoting bugs and option injection.
 - **Testable seams.** `IProcessRunner` and the extracted BCU helpers keep future unit tests away
   from real winget and BCU invocations.
-- **`src/` layout for one project.** Source lives in `src/MyManager/` while docs and the sample
-  pack stay at the root. The layout matches the standard .NET repository shape and leaves room for
-  a test project without moving files again; no solution file is added while only one project
-  exists.
+- **`src/` layout and a solution.** Source lives in `src/MyManager/`, tests in
+  `tests/MyManager.Tests/`, and `MyManager.sln` ties them together; docs and the sample pack stay
+  at the root. This is the standard .NET shape.
 - **64-bit assumption.** The documented publish command targets `win-x64`, so
   `SpecialFolder.ProgramFiles` resolves to `C:\Program Files`. A 32-bit build would read
   `C:\Program Files (x86)` instead.
@@ -191,5 +193,3 @@ to `2`; stack traces are not shown to keep console output readable.
 - Only the two winget exit codes listed above are interpreted; every other code is reported
   verbatim.
 - winget and BCU output is localized and is never parsed except for BCU's JSON list.
-- There is no automated test project; CI builds and publishes the executable but does not run a
-  test suite.

@@ -11,17 +11,19 @@ uninstallation with leftover cleanup. It is a single executable with no librarie
 ## Commands
 
 ```powershell
-dotnet build src/MyManager/MyManager.csproj -c Release
+dotnet build MyManager.sln -c Release
+dotnet test MyManager.sln -c Release
 dotnet run --project src/MyManager/MyManager.csproj -- help
 dotnet publish src/MyManager/MyManager.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish
 ```
 
-CI (`.github/workflows/build.yml`) runs the build and publish steps on every pull request and push
-to `main`, and uploads `mymanager.exe` as an artifact.
+CI (`.github/workflows/build.yml`) builds the solution, runs the tests, and publishes the
+executable on every pull request and push to `main`, uploading `mymanager.exe` as an artifact.
 
-There is no automated test project. Verification is a warning-free build plus the manual checks in
-[contributing.md](contributing.md). Never verify a change by uninstalling real applications or
-upgrading system packages; use a nonexistent package id to exercise the winget failure path.
+Tests live in `tests/MyManager.Tests` and are expected to stay green. Add a test for every
+behavior change that can be checked without invoking winget or BCU for real; `IProcessRunner` and
+the extracted BCU helpers exist for that. Never verify a change by uninstalling real applications
+or upgrading system packages; use a nonexistent package id to exercise the winget failure path.
 
 ## Layout
 
@@ -38,6 +40,8 @@ upgrading system packages; use a nonexistent package id to exercise the winget f
 | `src/MyManager/UninstallListWriter.cs` | `.bcul` uninstall list generation. |
 | `src/MyManager/ProcessRunner.cs` | `IProcessRunner`, process start/wait/capture. |
 | `src/MyManager/AppException.cs` | `AppException`, `ExitCodes`. |
+| `tests/MyManager.Tests/` | xUnit tests. |
+| `MyManager.sln` | Solution with the app and test projects. |
 | `pack.json` | Sample pack file; default path for the `pack` command. |
 | `.github/workflows/build.yml` | CI build, publish, and artifact upload. |
 | `*.md` | User and contributor documentation. |
