@@ -1,0 +1,3 @@
+# This is a Windows-only project. Keep the repository text files normalized and
+# checked out with CRLF so diffs do not depend on the contributor's core.autocrlf.
+* text=auto eol=crlf

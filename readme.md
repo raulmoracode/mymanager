@@ -130,6 +130,13 @@ Winget and BCU exit codes are shown in the error message when they are non-zero.
 `mymanager` install BCU with winget, or place a portable BCU folder at `BCU\` beside
 `mymanager.exe`. Copy the whole folder, not only `BCU-console.exe`.
 
+## Continuous integration
+
+[`.github/workflows/build.yml`](.github/workflows/build.yml) runs on every push and pull request
+targeting `main`, and can also be started manually. It builds the project, publishes the portable
+executable, and uploads `mymanager.exe` as the `mymanager-win-x64` artifact. Download it from the
+Artifacts section of the workflow run.
+
 ## Documentation
 
 - [architecture.md](architecture.md) — components, command flows, and design decisions.
@@ -148,7 +155,7 @@ MIT. See [LICENSE](LICENSE).
 From the repository root, with the .NET 8 SDK installed:
 
 ```powershell
-dotnet publish MyManager.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish
+dotnet publish src/MyManager/MyManager.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish
 ```
 
 The result is `publish\mymanager.exe`: one self-contained executable for Windows x64 that runs
