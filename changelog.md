@@ -40,6 +40,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Updated the test packages: `xunit` 2.9.3, `xunit.runner.visualstudio` 4.0.2,
+  `Microsoft.NET.Test.Sdk` 18.13.0, and `coverlet.collector` 10.1.1.
 - Corrected documentation inaccuracies: the ambiguous-name prompt, the BCU 6.3 or later
   requirement, the CI trigger scope, the `-h`/`--help` aliases, the failure-handling convention,
   and the versioned artifact name.
