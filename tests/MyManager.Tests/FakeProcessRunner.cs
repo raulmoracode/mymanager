@@ -13,11 +13,19 @@ internal sealed class FakeProcessRunner : IProcessRunner
 
     public List<Invocation> Invocations { get; } = new();
 
-    public Task<ProcessResult> RunAsync(string fileName, IReadOnlyList<string> arguments, bool captureOutput)
+    public Task<ProcessResult> RunAsync(
+        string fileName,
+        IReadOnlyList<string> arguments,
+        bool captureOutput,
+        TimeSpan timeout)
     {
-        Invocations.Add(new Invocation(fileName, arguments.ToArray(), captureOutput));
+        Invocations.Add(new Invocation(fileName, arguments.ToArray(), captureOutput, timeout));
         return Task.FromResult(_handler(fileName, arguments, captureOutput));
     }
 
-    internal sealed record Invocation(string FileName, IReadOnlyList<string> Arguments, bool CaptureOutput);
+    internal sealed record Invocation(
+        string FileName,
+        IReadOnlyList<string> Arguments,
+        bool CaptureOutput,
+        TimeSpan Timeout);
 }

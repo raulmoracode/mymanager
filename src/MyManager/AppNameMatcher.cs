@@ -3,16 +3,19 @@ namespace MyManager;
 internal static class AppNameMatcher
 {
     /// <summary>
-    /// Returns exact display-name matches when there are any, otherwise case-insensitive
-    /// substring matches. An empty result means nothing matched.
+    /// Returns exact display-name matches when there are any. Otherwise, when substring matching is
+    /// allowed, returns case-insensitive substring matches; without it an empty list is returned.
     /// </summary>
-    public static IReadOnlyList<BcuApplication> Find(IReadOnlyList<BcuApplication> installed, string appName)
+    public static IReadOnlyList<BcuApplication> Find(
+        IReadOnlyList<BcuApplication> installed,
+        string appName,
+        bool allowSubstring)
     {
         var exactMatches = installed
             .Where(application => string.Equals(application.DisplayName, appName, StringComparison.OrdinalIgnoreCase))
             .ToList();
 
-        if (exactMatches.Count > 0)
+        if (exactMatches.Count > 0 || !allowSubstring)
         {
             return exactMatches;
         }

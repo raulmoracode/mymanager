@@ -78,18 +78,25 @@ internal static class Program
                 return await PackAsync(winget, args.Length == 2 ? args[1] : DefaultPackFile);
 
             case "uninstall":
+            {
                 if (args.Length < 2)
                 {
                     PrintUsage();
                     return ExitCodes.Usage;
                 }
 
-                return await UninstallAsync(bcu, string.Join(' ', args[1..]));
+                var (dryRun, allowSubstring, appName) = ParseUninstallArguments(args[1..]);
+                return await UninstallAsync(bcu, appName, dryRun, allowSubstring);
+            }
 
             case "help":
             case "-h":
             case "--help":
                 PrintUsage();
+                return ExitCodes.Success;
+
+            case "--version":
+                PrintVersion();
                 return ExitCodes.Success;
 
             default:
@@ -114,7 +121,7 @@ internal static class Program
             return ExitCodes.Failure;
         }
 
-        Ui.Success($"Installed {packageId}.");
+        Ui.Success($"{packageId} is installed.");
         return ExitCodes.Success;
     }
 
@@ -178,7 +185,11 @@ internal static class Program
         }
     }
 
-    private static async Task<int> UninstallAsync(BcuRunner bcu, string appName)
+    private static async Task<int> UninstallAsync(
+        BcuRunner bcu,
+        string appName,
+        bool dryRun,
+        bool allowSubstring)
     {
         appName = appName.Trim();
         if (appName.Length == 0)
@@ -187,13 +198,45 @@ internal static class Program
             return ExitCodes.Usage;
         }
 
-        return await bcu.UninstallAsync(appName) ? ExitCodes.Success : ExitCodes.Failure;
+        return await bcu.UninstallAsync(appName, dryRun, allowSubstring)
+            ? ExitCodes.Success
+            : ExitCodes.Failure;
+    }
+
+    private static (bool DryRun, bool AllowSubstring, string AppName) ParseUninstallArguments(
+        IReadOnlyList<string> args)
+    {
+        var dryRun = false;
+        var allowSubstring = false;
+        var name = new List<string>();
+        foreach (var argument in args)
+        {
+            if (argument.Equals("--dry-run", StringComparison.OrdinalIgnoreCase))
+            {
+                dryRun = true;
+            }
+            else if (argument.Equals("--any", StringComparison.OrdinalIgnoreCase))
+            {
+                allowSubstring = true;
+            }
+            else
+            {
+                name.Add(argument);
+            }
+        }
+
+        return (dryRun, allowSubstring, string.Join(' ', name));
+    }
+
+    private static void PrintVersion()
+    {
+        var version = typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "unknown";
+        AnsiConsole.MarkupLine($"[bold]mymanager[/] [grey]{version}[/]");
     }
 
     private static void PrintUsage()
     {
-        var version = typeof(Program).Assembly.GetName().Version?.ToString(3);
-        AnsiConsole.MarkupLine(version is null ? "[bold]mymanager[/]" : $"[bold]mymanager[/] [grey]{version}[/]");
+        PrintVersion();
         AnsiConsole.MarkupLine("[grey]Silent Windows software manager[/]");
         AnsiConsole.WriteLine();
 
@@ -204,6 +247,7 @@ internal static class Program
             ("pack [json_path]", "Install the packages from a pack file."),
             ("uninstall <app_name>", "Uninstall an app and clean leftovers with BCU."),
             ("help", "Show this help."),
+            ("--version", "Show the version."),
         };
 
         foreach (var (syntax, description) in commands)
@@ -212,6 +256,7 @@ internal static class Program
         }
 
         AnsiConsole.WriteLine();
+        AnsiConsole.WriteLine("uninstall options: --dry-run (preview), --any (substring match)");
         AnsiConsole.WriteLine("Exit codes: 0 success, 1 usage, 2 failure, 3 missing tool or file");
     }
 }

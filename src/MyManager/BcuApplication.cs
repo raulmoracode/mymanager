@@ -22,8 +22,12 @@ internal static class BcuApplicationList
         }
         catch (JsonException ex)
         {
+            var trimmed = json.TrimStart();
+            var versionHint = trimmed.StartsWith('[') || trimmed.StartsWith("null", StringComparison.Ordinal)
+                ? string.Empty
+                : " BCU 6.3 or later is required for JSON list output.";
             throw new AppException(
-                $"the application list returned by BCU-console could not be read: {ex.Message}",
+                $"the application list returned by BCU-console could not be read: {ex.Message}{versionHint}",
                 ExitCodes.Failure);
         }
 
