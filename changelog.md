@@ -57,3 +57,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `uninstall` now exits with code `3` when Bulk Crap Uninstaller is missing, its installation is
   declined, or the winget installation fails, matching the documented meaning of exit code `3`.
+- Application names in the ambiguous-name prompt are escaped, so names containing `[` no longer
+  break the selection.
+- `uninstall` lists the installed applications again after BCU reports success and fails if the
+  application is still present.
+- A non-JSON application list now states that BCU 6.3 or later is required.
