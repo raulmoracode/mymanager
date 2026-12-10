@@ -33,7 +33,8 @@ Build the portable executable with the command in
 
 ## Commands
 
-Command names are case-insensitive. `-h` and `--help` are aliases for `help`.
+Command names are case-insensitive. `-h` and `--help` are aliases for `help`, and `--version`
+prints the version.
 
 ### `install <winget-id>`
 
