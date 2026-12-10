@@ -9,26 +9,32 @@ internal sealed class BcuRunner
     private readonly IProcessRunner _processRunner;
     private readonly WingetRunner _winget;
     private readonly string _baseDirectory;
+    private readonly Func<string, string?> _locate;
+    private readonly Func<bool> _isInteractive;
 
-    public BcuRunner(IProcessRunner processRunner, WingetRunner winget, string baseDirectory)
+    public BcuRunner(
+        IProcessRunner processRunner,
+        WingetRunner winget,
+        string baseDirectory,
+        Func<string, string?>? locate = null,
+        Func<bool>? isInteractive = null)
     {
         _processRunner = processRunner;
         _winget = winget;
         _baseDirectory = baseDirectory;
+        _locate = locate ?? BcuLocator.Locate;
+        _isInteractive = isInteractive ?? (() => !Console.IsInputRedirected);
     }
 
     /// <summary>
     /// Uninstalls the installed application whose display name matches <paramref name="appName"/>,
-    /// using BCU-console in unattended mode with leftover cleanup. Returns false on failure.
+    /// using BCU-console in unattended mode with leftover cleanup. Returns false when BCU reports a
+    /// failure, and throws <see cref="AppException"/> with <see cref="ExitCodes.EnvironmentError"/>
+    /// when BCU is unavailable or cannot be installed.
     /// </summary>
     public async Task<bool> UninstallAsync(string appName)
     {
         var executable = await EnsureAvailableAsync();
-        if (executable is null)
-        {
-            return false;
-        }
-
         var installed = await ListInstalledAsync(executable);
         var target = SelectTarget(appName, AppNameMatcher.Find(installed, appName));
         if (target is null)
@@ -68,16 +74,16 @@ internal sealed class BcuRunner
         }
     }
 
-    private async Task<string?> EnsureAvailableAsync()
+    private async Task<string> EnsureAvailableAsync()
     {
-        var executable = BcuLocator.Locate(_baseDirectory);
+        var executable = _locate(_baseDirectory);
         if (executable is not null)
         {
             return executable;
         }
 
         Ui.Info("BCU-console.exe was not found next to the executable or in the default BCUninstaller folder.");
-        if (Console.IsInputRedirected)
+        if (!_isInteractive())
         {
             Ui.Info("No interactive input is available, so BCU is installed with winget automatically.");
         }
@@ -90,23 +96,26 @@ internal sealed class BcuRunner
                 });
             if (!install)
             {
-                Ui.Error("BCU is required to uninstall applications.");
-                return null;
+                throw new AppException(
+                    "BCU is required to uninstall applications.",
+                    ExitCodes.EnvironmentError);
             }
         }
 
         if (!await _winget.InstallAsync(BcuPackageId))
         {
-            Ui.Error("Bulk Crap Uninstaller could not be installed.");
-            return null;
+            throw new AppException(
+                "Bulk Crap Uninstaller could not be installed.",
+                ExitCodes.EnvironmentError);
         }
 
-        executable = BcuLocator.Locate(_baseDirectory);
+        executable = _locate(_baseDirectory);
         if (executable is null)
         {
-            Ui.Error(
+            throw new AppException(
                 $"{BcuLocator.ExecutableName} is still missing after installation. " +
-                $"Expected it in '{BcuLocator.DefaultExecutablePath()}'.");
+                $"Expected it in '{BcuLocator.DefaultExecutablePath()}'.",
+                ExitCodes.EnvironmentError);
         }
 
         return executable;
@@ -134,7 +143,7 @@ internal sealed class BcuRunner
         return BcuApplicationList.Parse(result.StandardOutput);
     }
 
-    private static BcuApplication? SelectTarget(string appName, IReadOnlyList<BcuApplication> matches)
+    private BcuApplication? SelectTarget(string appName, IReadOnlyList<BcuApplication> matches)
     {
         if (matches.Count == 0)
         {
@@ -148,7 +157,7 @@ internal sealed class BcuRunner
             return matches[0];
         }
 
-        if (Console.IsInputRedirected)
+        if (!_isInteractive())
         {
             Ui.Error("the application name is ambiguous and no interactive input is available.");
             Ui.Info("Use a more specific name and try again.");

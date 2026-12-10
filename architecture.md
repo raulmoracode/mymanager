@@ -149,7 +149,7 @@ release, deploys nothing, and uses no secrets.
 | `0` | `ExitCodes.Success` | The requested operation completed |
 | `1` | `ExitCodes.Usage` | Bad arguments, unknown command, invalid package id |
 | `2` | `ExitCodes.Failure` | Non-zero winget/BCU result, invalid pack file, unresolved application |
-| `3` | `ExitCodes.EnvironmentError` | Pack file missing, external tool could not be started |
+| `3` | `ExitCodes.EnvironmentError` | Pack file or BCU missing, external tool could not be started |
 
 Expected failures raise `AppException(message, exitCode)`, which `Main` prints as
 `error: <message>` and returns the carried code. Unexpected exceptions are printed once and mapped
