@@ -52,3 +52,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The whole CLI chrome now uses Spectre.Console's default styling (help, tables, prompts and
   diagnostics); console output is UTF-8 and errors stay on stderr.
 - The main help page is a compact command list with a one-line exit-code summary.
+
+### Fixed
+
+- `uninstall` now exits with code `3` when Bulk Crap Uninstaller is missing, its installation is
+  declined, or the winget installation fails, matching the documented meaning of exit code `3`.

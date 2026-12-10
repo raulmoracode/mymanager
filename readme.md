@@ -151,7 +151,7 @@ run.
 - [changelog.md](changelog.md) — notable changes.
 - [code_of_conduct.md](code_of_conduct.md) — community standards.
 - [security.md](security.md) — how to report a vulnerability.
-- [agents.md](agents.md) — guidance for AI coding agents working in this repository.
+- [AGENTS.md](AGENTS.md) — guidance for AI coding agents working in this repository.
 
 ## License
 
