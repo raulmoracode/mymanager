@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `uninstall --dry-run` uses BCU's `/N` preview mode and removes nothing.
 - `uninstall --any` opts into case-insensitive substring matching when no exact display name
   matches.
+- `--version` prints the assembly version.
 - Shared process runner with exit-code checks, documented application exit codes, and clean error
   messages for missing tools, invalid pack files, and failed child processes.
 - Sample `pack.json`.
@@ -45,6 +46,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `uninstall` now requires an exact display-name match by default; substring matching moved behind
   `--any`. Scripts that relied on a substring match must pass `--any`.
+- `install` reports `<id> is installed.` instead of `Installed <id>.`, so an already-installed
+  package is not described as freshly installed.
 - Corrected documentation inaccuracies: the ambiguous-name prompt, the BCU 6.3 or later
   requirement, the CI trigger scope, the `-h`/`--help` aliases, the failure-handling convention,
   and the versioned artifact name.

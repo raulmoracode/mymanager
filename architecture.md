@@ -138,6 +138,11 @@ Sequential execution keeps winget output readable and avoids concurrent installe
 BCU's own progress output is inherited from the console and streams live. Exit code `0` is
 success, `1223` means the user cancelled, and anything else is reported as a failure.
 
+### `help` and `--version`
+
+`help` (and its `-h`/`--help` aliases) prints the command list and the exit-code summary with exit
+`0`. `--version` prints the assembly version and exits `0`.
+
 ## Continuous integration
 
 `.github/workflows/build.yml` runs for pushes to `main` and for every pull request, and on manual

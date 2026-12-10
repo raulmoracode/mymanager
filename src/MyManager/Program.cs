@@ -95,6 +95,10 @@ internal static class Program
                 PrintUsage();
                 return ExitCodes.Success;
 
+            case "--version":
+                PrintVersion();
+                return ExitCodes.Success;
+
             default:
                 Ui.Error($"unknown command '{args[0]}'.");
                 AnsiConsole.WriteLine();
@@ -117,7 +121,7 @@ internal static class Program
             return ExitCodes.Failure;
         }
 
-        Ui.Success($"Installed {packageId}.");
+        Ui.Success($"{packageId} is installed.");
         return ExitCodes.Success;
     }
 
@@ -224,10 +228,15 @@ internal static class Program
         return (dryRun, allowSubstring, string.Join(' ', name));
     }
 
+    private static void PrintVersion()
+    {
+        var version = typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "unknown";
+        AnsiConsole.MarkupLine($"[bold]mymanager[/] [grey]{version}[/]");
+    }
+
     private static void PrintUsage()
     {
-        var version = typeof(Program).Assembly.GetName().Version?.ToString(3);
-        AnsiConsole.MarkupLine(version is null ? "[bold]mymanager[/]" : $"[bold]mymanager[/] [grey]{version}[/]");
+        PrintVersion();
         AnsiConsole.MarkupLine("[grey]Silent Windows software manager[/]");
         AnsiConsole.WriteLine();
 
@@ -238,6 +247,7 @@ internal static class Program
             ("pack [json_path]", "Install the packages from a pack file."),
             ("uninstall <app_name>", "Uninstall an app and clean leftovers with BCU."),
             ("help", "Show this help."),
+            ("--version", "Show the version."),
         };
 
         foreach (var (syntax, description) in commands)
