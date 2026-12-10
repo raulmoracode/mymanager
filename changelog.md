@@ -10,7 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - GitHub Actions workflow (`.github/workflows/build.yml`) that builds the project, publishes the
-  portable `win-x64` executable, and uploads `mymanager.exe` as the `mymanager-win-x64` artifact.
+  portable `win-x64` executable, and uploads `mymanager.exe` as the
+  `mymanager-<version>-win-x64` artifact.
 - `.opencode/opencode.json`, the shared agent harness configuration.
 - `.gitattributes` that normalizes repository text files and checks them out with CRLF.
 - `install <winget-id>` command: silent, exact winget install with automatic package and source
@@ -48,3 +49,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The whole CLI chrome now uses Spectre.Console's default styling (help, tables, prompts and
   diagnostics); console output is UTF-8 and errors stay on stderr.
 - The main help page is a compact command list with a one-line exit-code summary.
+- Corrected documentation inaccuracies: the ambiguous-name prompt, the BCU 6.3 or later
+  requirement, the CI trigger scope, the `-h`/`--help` aliases, the failure-handling convention,
+  and the versioned artifact name.

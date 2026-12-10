@@ -135,7 +135,7 @@ success, `1223` means the user cancelled, and anything else is reported as a fai
 
 ## Continuous integration
 
-`.github/workflows/build.yml` runs for pushes and pull requests targeting `main`, and on manual
+`.github/workflows/build.yml` runs for pushes to `main` and for every pull request, and on manual
 dispatch. On a `windows-latest` runner with the .NET 8 SDK it builds the solution, runs the xUnit
 tests, publishes the portable executable, and uploads `artifacts/publish/mymanager.exe` as the
 `mymanager-<version>-win-x64` artifact, where the version comes from the project's `Version`
@@ -199,6 +199,8 @@ to `2`; stack traces are not shown to keep console output readable.
 - One application per `uninstall` invocation.
 - The BCU fallback assumes the default per-machine install folder. A portable BCU must live in
   `BCU\` beside `mymanager.exe`.
+- BCU 6.3 or later is required: `BCU-console list /F=json` was added in that version, and the
+  application list is parsed as JSON.
 - Only the two winget exit codes listed above are interpreted; every other code is reported
   verbatim.
 - winget and BCU output is localized and is never parsed except for BCU's JSON list.
