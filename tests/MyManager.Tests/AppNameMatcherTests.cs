@@ -13,19 +13,27 @@ public sealed class AppNameMatcherTests
             Application("Stub App"),
         };
 
-        var matches = AppNameMatcher.Find(installed, "Stub App");
+        var matches = AppNameMatcher.Find(installed, "Stub App", allowSubstring: true);
 
         Assert.Equal("Stub App", Assert.Single(matches).DisplayName);
     }
 
     [Fact]
-    public void Unique_substring_match_is_returned()
+    public void Unique_substring_match_is_returned_when_allowed()
     {
         var installed = new[] { Application("Notepad++"), Application("7-Zip") };
 
-        var matches = AppNameMatcher.Find(installed, "note");
+        var matches = AppNameMatcher.Find(installed, "note", allowSubstring: true);
 
         Assert.Equal("Notepad++", Assert.Single(matches).DisplayName);
+    }
+
+    [Fact]
+    public void Substring_match_is_ignored_without_allow_substring()
+    {
+        var installed = new[] { Application("Notepad++") };
+
+        Assert.Empty(AppNameMatcher.Find(installed, "note", allowSubstring: false));
     }
 
     [Fact]
@@ -33,7 +41,7 @@ public sealed class AppNameMatcherTests
     {
         var installed = new[] { Application("Stub App"), Application("Stub App Helper") };
 
-        var matches = AppNameMatcher.Find(installed, "Stub");
+        var matches = AppNameMatcher.Find(installed, "Stub", allowSubstring: true);
 
         Assert.Equal(2, matches.Count);
     }
@@ -43,7 +51,7 @@ public sealed class AppNameMatcherTests
     {
         var installed = new[] { Application("Notepad++") };
 
-        Assert.Single(AppNameMatcher.Find(installed, "notepad++"));
+        Assert.Single(AppNameMatcher.Find(installed, "notepad++", allowSubstring: false));
     }
 
     [Fact]
@@ -51,7 +59,7 @@ public sealed class AppNameMatcherTests
     {
         var installed = new[] { Application("Notepad++") };
 
-        Assert.Empty(AppNameMatcher.Find(installed, "Visual Studio"));
+        Assert.Empty(AppNameMatcher.Find(installed, "Visual Studio", allowSubstring: true));
     }
 
     private static BcuApplication Application(string displayName) =>

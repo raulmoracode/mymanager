@@ -22,6 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `uninstall <app_name>` command: locates or installs Bulk Crap Uninstaller, resolves the installed
   application by display name, and runs an unattended BCU uninstall with VeryGood-confidence
   leftover cleanup.
+- `uninstall --dry-run` uses BCU's `/N` preview mode and removes nothing.
+- `uninstall --any` opts into case-insensitive substring matching when no exact display name
+  matches.
 - Shared process runner with exit-code checks, documented application exit codes, and clean error
   messages for missing tools, invalid pack files, and failed child processes.
 - Sample `pack.json`.
@@ -40,6 +43,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `uninstall` now requires an exact display-name match by default; substring matching moved behind
+  `--any`. Scripts that relied on a substring match must pass `--any`.
 - Corrected documentation inaccuracies: the ambiguous-name prompt, the BCU 6.3 or later
   requirement, the CI trigger scope, the `-h`/`--help` aliases, the failure-handling convention,
   and the versioned artifact name.
