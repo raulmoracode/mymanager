@@ -40,6 +40,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Corrected documentation inaccuracies: the ambiguous-name prompt, the BCU 6.3 or later
+  requirement, the CI trigger scope, the `-h`/`--help` aliases, the failure-handling convention,
+  and the versioned artifact name.
 - Split `BcuRunner` into `BcuLocator`, `BcuApplicationList`, `AppNameMatcher`, and
   `UninstallListWriter`; extracted `PackFile`, `PackageId`, and `AppException`/`ExitCodes`;
   `ProcessRunner` now implements `IProcessRunner` so the logic can be unit tested.
@@ -49,6 +52,3 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The whole CLI chrome now uses Spectre.Console's default styling (help, tables, prompts and
   diagnostics); console output is UTF-8 and errors stay on stderr.
 - The main help page is a compact command list with a one-line exit-code summary.
-- Corrected documentation inaccuracies: the ambiguous-name prompt, the BCU 6.3 or later
-  requirement, the CI trigger scope, the `-h`/`--help` aliases, the failure-handling convention,
-  and the versioned artifact name.
