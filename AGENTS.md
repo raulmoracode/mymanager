@@ -82,5 +82,5 @@ documentation is a defect.
 ## Safety
 
 `uninstall` is destructive. Do not run it as an exploratory command, and do not silence its
-selected-application output. When changing `BcuRunner`, preserve the exact display-name match and
-the non-interactive refusal on ambiguity.
+selected-application output. When changing `BcuRunner`, preserve the exact-by-default matching,
+the `--any` opt-in, and the non-interactive refusal on ambiguity.

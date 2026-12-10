@@ -81,7 +81,7 @@ Any other non-zero code is printed in decimal and hexadecimal and mapped to exit
 
 Sequential execution keeps winget output readable and avoids concurrent installer contention.
 
-### `uninstall <app_name>`
+### `uninstall [--dry-run] [--any] <app_name>`
 
 1. **Locate BCU.** `BcuLocator` checks `BCU\BCU-console.exe` next to `mymanager.exe`, then
    `%ProgramFiles%\BCUninstaller\BCU-console.exe`.
@@ -91,10 +91,10 @@ Sequential execution keeps winget output readable and avoids concurrent installe
 3. **List installed applications.** `BCU-console.exe list /Q /U /F=json`. With `/F=json` BCU writes
    progress messages to stderr and only the JSON array to stdout, so the stdout stream is parsed
    by `BcuApplicationList` with `System.Text.Json`.
-4. **Resolve the name.** `AppNameMatcher` prefers an exact, case-insensitive display-name match.
-   Otherwise it returns the case-insensitive substring matches. A single match is used directly;
-   multiple matches open a Spectre selection prompt; non-interactive ambiguity is an error rather
-   than a guess.
+4. **Resolve the name.** `AppNameMatcher` requires an exact, case-insensitive display-name match
+   by default. With `--any` it also returns case-insensitive substring matches when no exact match
+   exists. A single match is used directly; multiple matches open a Spectre selection prompt;
+   non-interactive ambiguity is an error rather than a guess.
 5. **Write the uninstall list.** `UninstallListWriter` generates a `.bcul` list in the temporary
    folder with an exact-match filter:
 
@@ -121,19 +121,29 @@ Sequential execution keeps winget output readable and avoids concurrent installe
    </UninstallList>
    ```
 
-6. **Uninstall.** `BCU-console.exe uninstall <list>.bcul /Q /U /J=VeryGood`.
+6. **Uninstall.** `BCU-console.exe uninstall <list>.bcul /Q /U /J=VeryGood`, plus `/N` in a dry
+   run.
 
    | Switch | Effect |
    | ------ | ------ |
    | `/Q` | Use the application's quiet uninstaller where one exists |
    | `/U` | Unattended: no confirmation prompt |
    | `/J=VeryGood` | Delete leftover files and registry entries with VeryGood confidence |
+   | `/N` | Dry run: simulate the uninstall and remove nothing |
 
-7. **Cleanup.** The temporary `.bcul` file is deleted in a `finally` block, so it is removed even
+7. **Verify.** After a real uninstall, the installed applications are listed again and the exact
+   display name is checked. Dry runs skip this step. If the name is still present, the uninstall is
+   reported as a failure, because BCU returns `0` even when its filter matched nothing.
+8. **Cleanup.** The temporary `.bcul` file is deleted in a `finally` block, so it is removed even
    when the uninstall fails.
 
 BCU's own progress output is inherited from the console and streams live. Exit code `0` is
 success, `1223` means the user cancelled, and anything else is reported as a failure.
+
+### `help` and `--version`
+
+`help` (and its `-h`/`--help` aliases) prints the command list and the exit-code summary with exit
+`0`. `--version` prints the assembly version and exits `0`.
 
 ## Continuous integration
 
@@ -169,6 +179,13 @@ to `2`; stack traces are not shown to keep console output readable.
   where output must be captured, because it is parsed.
 - **Exact display-name filters for uninstall.** Unattended mode cannot ask BCU to confirm its
   matches, so the `.bcul` list targets a display name that was already resolved and shown.
+- **Verify the outcome, not just the exit code.** After BCU reports success, the application list
+  is read again; a still-installed display name turns the operation into a failure. This covers
+  BCU returning `0` when its filter matched nothing.
+- **Bounded child processes.** Every external tool runs with a timeout; on expiry the process tree
+  is killed and the command fails with exit `2`. The limits are 2 minutes for `BCU-console list`,
+  5 minutes for a dry run, 30 minutes for `winget install`/`upgrade`, and 60 minutes for a real BCU
+  uninstall.
 - **No elevation logic.** winget and each product's uninstaller request whatever elevation they
   need. Handling UAC inside a console app would duplicate what Windows already enforces.
 - **No string-built command lines.** `ArgumentList` passes each argument separately, which avoids

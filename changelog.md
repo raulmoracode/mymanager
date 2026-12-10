@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `uninstall <app_name>` command: locates or installs Bulk Crap Uninstaller, resolves the installed
   application by display name, and runs an unattended BCU uninstall with VeryGood-confidence
   leftover cleanup.
+- `uninstall --dry-run` uses BCU's `/N` preview mode and removes nothing.
+- `uninstall --any` opts into case-insensitive substring matching when no exact display name
+  matches.
+- `--version` prints the assembly version.
 - Shared process runner with exit-code checks, documented application exit codes, and clean error
   messages for missing tools, invalid pack files, and failed child processes.
 - Sample `pack.json`.
@@ -40,6 +44,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `uninstall` now requires an exact display-name match by default; substring matching moved behind
+  `--any`. Scripts that relied on a substring match must pass `--any`.
+- `install` reports `<id> is installed.` instead of `Installed <id>.`, so an already-installed
+  package is not described as freshly installed.
 - CI now builds with warnings as errors, pins the minimum SDK with `global.json`, collects
   coverage, and smoke-tests the published executable.
 - Corrected documentation inaccuracies: the ambiguous-name prompt, the BCU 6.3 or later
@@ -59,3 +67,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `uninstall` now exits with code `3` when Bulk Crap Uninstaller is missing, its installation is
   declined, or the winget installation fails, matching the documented meaning of exit code `3`.
+- Application names in the ambiguous-name prompt are escaped, so names containing `[` no longer
+  break the selection.
+- `uninstall` lists the installed applications again after BCU reports success and fails if the
+  application is still present.
+- A non-JSON application list now states that BCU 6.3 or later is required.
+- Child processes now have a timeout and are killed with their process tree when they exceed it;
+  the command fails with exit `2`.
