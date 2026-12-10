@@ -53,8 +53,9 @@ or upgrading system packages; use a nonexistent package id to exercise the winge
 - Target `net8.0`; nullable reference types are enabled. Keep the build free of warnings.
 - Use file-scoped namespaces and the existing naming and file layout.
 - Start processes through `IProcessRunner`; never concatenate arguments into a string.
-- Check every child process exit code. Expected failures throw `AppException(message, exitCode)`.
-  A failed operation must never be reported as success.
+- Check every child process exit code. Expected failures either throw `AppException(message, exitCode)`
+  or return `false` so the caller can map them to a documented exit code. A failed operation must
+  never be reported as success.
 - Treat two winget codes as expected states only: `0x8A150061` (already installed) and
   `0x8A15002B` (no applicable update). Everything else is a failure.
 - Render output through `Ui`/Spectre.Console with Spectre's default styling, write console output

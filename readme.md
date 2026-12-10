@@ -19,7 +19,8 @@ and BCU output still streams live.
 
 - Windows 10 or 11 with App Installer (`winget`) available on `PATH`.
 - The .NET 8 SDK to build from source. The published executable is self-contained.
-- Bulk Crap Uninstaller is optional: `uninstall` installs it with winget when it is missing.
+- Bulk Crap Uninstaller 6.3 or later is optional: `uninstall` installs it with winget when it is
+  missing.
 
 ## Getting started
 
@@ -31,6 +32,8 @@ Build the portable executable with the command in
 ```
 
 ## Commands
+
+Command names are case-insensitive. `-h` and `--help` are aliases for `help`.
 
 ### `install <winget-id>`
 
@@ -107,7 +110,7 @@ The command:
    With no interactive input available it installs BCU automatically.
 3. Lists installed applications through BCU and resolves the name against their display names:
    an exact match is preferred, a unique case-insensitive substring is accepted, and an
-   ambiguous match asks you to pick a number. Ambiguity in a non-interactive run is an error.
+   ambiguous match opens a selection prompt. Ambiguity in a non-interactive run is an error.
 4. Writes a temporary `.bcul` uninstall list that matches the selected display name exactly.
 5. Runs `BCU-console.exe uninstall <list>.bcul /Q /U /J=VeryGood`: quiet uninstallers, unattended
    mode, and VeryGood-confidence leftover cleanup of files and registry entries.
@@ -135,8 +138,8 @@ Winget and BCU exit codes are shown in the error message when they are non-zero.
 
 ## Continuous integration
 
-[`.github/workflows/build.yml`](.github/workflows/build.yml) runs on every push and pull request
-targeting `main`, and can also be started manually. It builds the solution, runs the tests,
+[`.github/workflows/build.yml`](.github/workflows/build.yml) runs on every push to `main` and on
+every pull request, and can also be started manually. It builds the solution, runs the tests,
 publishes the portable executable, and uploads `mymanager.exe` as the
 `mymanager-<version>-win-x64` artifact. Download it from the Artifacts section of the workflow
 run.

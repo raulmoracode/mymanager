@@ -61,9 +61,9 @@ into an unrelated fix.
   presentation, `PackFile` owns pack validation, and each `Bcu*` helper owns one concern.
 - Start external processes through `IProcessRunner`. Never build a command string by concatenating
   arguments.
-- Check every child process exit code. Expected failures throw
-  `AppException(message, ExitCodes.Failure)`; unexpected failures must never be reported as
-  success.
+- Check every child process exit code. Expected failures either throw
+  `AppException(message, exitCode)` or return `false` so the caller can map them to a documented
+  exit code; a failed operation must never be reported as success.
 - Render output through `Ui`/Spectre.Console with Spectre's default styling, write console output
   as UTF-8, escape values written as markup, and send errors to stderr with an `error:` prefix.
 - The approved third-party dependencies are Spectre.Console for the CLI and the xUnit packages in
