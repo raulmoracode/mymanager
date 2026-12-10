@@ -138,6 +138,18 @@ The command:
 
 Winget and BCU exit codes are shown in the error message when they are non-zero.
 
+## Timeouts
+
+A child process that runs too long is killed together with its process tree, and the command exits
+`2`:
+
+| Operation | Limit |
+| --------- | ----- |
+| `BCU-console list` | 2 minutes |
+| `uninstall --dry-run` | 5 minutes |
+| `winget install` and `winget upgrade` | 30 minutes |
+| A real BCU uninstall | 60 minutes |
+
 ## BCU discovery and installation
 
 `uninstall` needs `BCU-console.exe` and the dependency files that ship with it. Either let

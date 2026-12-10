@@ -67,3 +67,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `uninstall` lists the installed applications again after BCU reports success and fails if the
   application is still present.
 - A non-JSON application list now states that BCU 6.3 or later is required.
+- Child processes now have a timeout and are killed with their process tree when they exceed it;
+  the command fails with exit `2`.

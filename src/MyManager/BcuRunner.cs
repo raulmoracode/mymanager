@@ -6,6 +6,10 @@ internal sealed class BcuRunner
 {
     private const string BcuPackageId = "Klocman.BulkCrapUninstaller";
 
+    private static readonly TimeSpan ListTimeout = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan DryRunTimeout = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan UninstallTimeout = TimeSpan.FromMinutes(60);
+
     private readonly IProcessRunner _processRunner;
     private readonly WingetRunner _winget;
     private readonly string _baseDirectory;
@@ -60,7 +64,8 @@ internal sealed class BcuRunner
             var result = await _processRunner.RunAsync(
                 executable,
                 arguments,
-                captureOutput: false);
+                captureOutput: false,
+                dryRun ? DryRunTimeout : UninstallTimeout);
 
             if (result.ExitCode == ExitCodes.Success)
             {
@@ -153,7 +158,8 @@ internal sealed class BcuRunner
         var result = await _processRunner.RunAsync(
             executable,
             new[] { "list", "/Q", "/U", "/F=json" },
-            captureOutput: true);
+            captureOutput: true,
+            ListTimeout);
 
         if (result.ExitCode != ExitCodes.Success)
         {
