@@ -48,6 +48,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `--any`. Scripts that relied on a substring match must pass `--any`.
 - `install` reports `<id> is installed.` instead of `Installed <id>.`, so an already-installed
   package is not described as freshly installed.
+- CI now builds with warnings as errors, pins the minimum SDK with `global.json`, collects
+  coverage, and smoke-tests the published executable.
 - Updated the test packages: `xunit` 2.9.3, `xunit.runner.visualstudio` 4.0.2,
   `Microsoft.NET.Test.Sdk` 18.13.0, and `coverlet.collector` 10.1.1.
 - Corrected documentation inaccuracies: the ambiguous-name prompt, the BCU 6.3 or later

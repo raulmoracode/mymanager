@@ -46,7 +46,9 @@ mymanager.exe
 | `src/MyManager/` | The application project and its sources. |
 | `tests/MyManager.Tests/` | xUnit test project. |
 | `MyManager.sln` | Solution tying the app and test projects together. |
-| `.github/workflows/build.yml` | CI: build, test, publish the portable executable, upload the artifact. |
+| `global.json` | Minimum .NET SDK (`8.0.100`) with `latestMajor` roll-forward. |
+| `Directory.Build.props` | Repo-wide build settings: warnings are errors. |
+| `.github/workflows/build.yml` | CI: build, test with coverage, publish the portable executable, smoke-test it, upload the artifacts. |
 | `.github/ISSUE_TEMPLATE/`, `.github/PULL_REQUEST_TEMPLATE.md` | Repository issue forms and pull request template. |
 | `.opencode/opencode.json` | Agent harness configuration, committed with the repository. |
 | `pack.json` | Sample pack file; the default `pack` path, so it stays at the root. |
@@ -146,11 +148,13 @@ success, `1223` means the user cancelled, and anything else is reported as a fai
 ## Continuous integration
 
 `.github/workflows/build.yml` runs for pushes to `main` and for every pull request, and on manual
-dispatch. On a `windows-latest` runner with the .NET 8 SDK it builds the solution, runs the xUnit
-tests, publishes the portable executable, and uploads `artifacts/publish/mymanager.exe` as the
-`mymanager-<version>-win-x64` artifact, where the version comes from the project's `Version`
-property. The actions are pinned to commit SHAs and the job has `contents: read`; it publishes no
-release, deploys nothing, and uses no secrets.
+dispatch. On a `windows-latest` runner with the .NET 8 SDK it builds the solution with warnings as
+errors, runs the xUnit tests and collects coverage, publishes the portable executable, and uploads
+`artifacts/publish/mymanager.exe` as the `mymanager-<version>-win-x64` artifact, where the version
+comes from the project's `Version` property. It also smoke-tests the published executable (`help`
+exits `0`, and a missing pack file exits `3`) and uploads the coverage report. The actions are
+pinned to commit SHAs and the job has `contents: read`; it publishes no release, deploys nothing,
+and uses no secrets.
 
 ## Error handling and exit codes
 
