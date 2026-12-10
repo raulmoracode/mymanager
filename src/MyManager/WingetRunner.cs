@@ -14,6 +14,8 @@ internal sealed class WingetRunner
         "--accept-source-agreements",
     };
 
+    private static readonly TimeSpan OperationTimeout = TimeSpan.FromMinutes(30);
+
     private readonly IProcessRunner _processRunner;
 
     public WingetRunner(IProcessRunner processRunner)
@@ -27,7 +29,7 @@ internal sealed class WingetRunner
         var arguments = new List<string> { "install", "--id", packageId, "--exact", "--silent" };
         arguments.AddRange(AgreementFlags);
 
-        var result = await _processRunner.RunAsync("winget", arguments, captureOutput: false);
+        var result = await _processRunner.RunAsync("winget", arguments, captureOutput: false, OperationTimeout);
         if (result.ExitCode == PackageAlreadyInstalled)
         {
             Ui.Note($"{packageId} is already installed.");
@@ -43,7 +45,7 @@ internal sealed class WingetRunner
         var arguments = new List<string> { "upgrade", "--all", "--silent" };
         arguments.AddRange(AgreementFlags);
 
-        var result = await _processRunner.RunAsync("winget", arguments, captureOutput: false);
+        var result = await _processRunner.RunAsync("winget", arguments, captureOutput: false, OperationTimeout);
         if (result.ExitCode == UpdateNotApplicable)
         {
             Ui.Note("no applicable upgrades were found.");

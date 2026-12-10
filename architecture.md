@@ -173,6 +173,10 @@ to `2`; stack traces are not shown to keep console output readable.
 - **Verify the outcome, not just the exit code.** After BCU reports success, the application list
   is read again; a still-installed display name turns the operation into a failure. This covers
   BCU returning `0` when its filter matched nothing.
+- **Bounded child processes.** Every external tool runs with a timeout; on expiry the process tree
+  is killed and the command fails with exit `2`. The limits are 2 minutes for `BCU-console list`,
+  5 minutes for a dry run, 30 minutes for `winget install`/`upgrade`, and 60 minutes for a real BCU
+  uninstall.
 - **No elevation logic.** winget and each product's uninstaller request whatever elevation they
   need. Handling UAC inside a console app would duplicate what Windows already enforces.
 - **No string-built command lines.** `ArgumentList` passes each argument separately, which avoids
