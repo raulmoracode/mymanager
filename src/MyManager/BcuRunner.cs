@@ -53,6 +53,12 @@ internal sealed class BcuRunner
 
             if (result.ExitCode == ExitCodes.Success)
             {
+                if (await IsStillInstalledAsync(executable, target.DisplayName))
+                {
+                    Ui.Error($"BCU reported success, but '{target.DisplayName}' is still installed.");
+                    return false;
+                }
+
                 Ui.Success($"'{target.DisplayName}' was uninstalled.");
                 return true;
             }
@@ -171,9 +177,17 @@ internal sealed class BcuRunner
                 .AddChoices(matches));
     }
 
-    private static string Describe(BcuApplication application) =>
-        $"{application.DisplayName} " +
-        $"({application.Publisher ?? "unknown publisher"}, version {application.DisplayVersion ?? "unknown"})";
+    internal static string Describe(BcuApplication application) =>
+        Markup.Escape(
+            $"{application.DisplayName} " +
+            $"({application.Publisher ?? "unknown publisher"}, version {application.DisplayVersion ?? "unknown"})");
+
+    private async Task<bool> IsStillInstalledAsync(string executable, string displayName)
+    {
+        var installed = await ListInstalledAsync(executable);
+        return installed.Any(application =>
+            string.Equals(application.DisplayName, displayName, StringComparison.OrdinalIgnoreCase));
+    }
 
     private static void TryDeleteTemporaryList(string path)
     {

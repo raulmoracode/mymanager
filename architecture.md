@@ -127,7 +127,10 @@ Sequential execution keeps winget output readable and avoids concurrent installe
    | `/U` | Unattended: no confirmation prompt |
    | `/J=VeryGood` | Delete leftover files and registry entries with VeryGood confidence |
 
-7. **Cleanup.** The temporary `.bcul` file is deleted in a `finally` block, so it is removed even
+7. **Verify.** The installed applications are listed again and the exact display name is checked.
+   If it is still present, the uninstall is reported as a failure, because BCU returns `0` even
+   when its filter matched nothing.
+8. **Cleanup.** The temporary `.bcul` file is deleted in a `finally` block, so it is removed even
    when the uninstall fails.
 
 BCU's own progress output is inherited from the console and streams live. Exit code `0` is
@@ -165,6 +168,9 @@ to `2`; stack traces are not shown to keep console output readable.
   where output must be captured, because it is parsed.
 - **Exact display-name filters for uninstall.** Unattended mode cannot ask BCU to confirm its
   matches, so the `.bcul` list targets a display name that was already resolved and shown.
+- **Verify the outcome, not just the exit code.** After BCU reports success, the application list
+  is read again; a still-installed display name turns the operation into a failure. This covers
+  BCU returning `0` when its filter matched nothing.
 - **No elevation logic.** winget and each product's uninstaller request whatever elevation they
   need. Handling UAC inside a console app would duplicate what Windows already enforces.
 - **No string-built command lines.** `ArgumentList` passes each argument separately, which avoids

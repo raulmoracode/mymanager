@@ -114,7 +114,8 @@ The command:
 4. Writes a temporary `.bcul` uninstall list that matches the selected display name exactly.
 5. Runs `BCU-console.exe uninstall <list>.bcul /Q /U /J=VeryGood`: quiet uninstallers, unattended
    mode, and VeryGood-confidence leftover cleanup of files and registry entries.
-6. Deletes the temporary list file.
+6. Lists the installed applications again and fails if the name is still present.
+7. Deletes the temporary list file.
 
 > **Warning:** uninstalling is permanent. The selected application is printed before BCU runs, but
 > there is no dry run and no second confirmation because the command itself is the request.

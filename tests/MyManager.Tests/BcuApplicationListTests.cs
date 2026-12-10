@@ -70,4 +70,13 @@ public sealed class BcuApplicationListTests
         Assert.Equal(ExitCodes.Failure, ex.ExitCode);
         Assert.Contains("could not be read", ex.Message);
     }
+
+    [Fact]
+    public void Non_json_output_names_the_required_bcu_version()
+    {
+        var ex = Assert.Throws<AppException>(
+            () => BcuApplicationList.Parse("Display Name                            Version"));
+
+        Assert.Contains("6.3", ex.Message);
+    }
 }
