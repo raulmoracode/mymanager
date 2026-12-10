@@ -29,9 +29,63 @@ public sealed class BcuRunnerTests
         var fake = new FakeProcessRunner((_, _, _) =>
             new ProcessResult(ExitCodes.Success, ListJson("Stub App", "Stub App Helper"), string.Empty));
 
-        Assert.False(await Create(fake).UninstallAsync("Stub"));
+        Assert.False(await Create(fake).UninstallAsync("Stub", allowSubstring: true));
         Assert.Single(fake.Invocations);
         Assert.True(fake.Invocations[0].CaptureOutput);
+    }
+
+    [Fact]
+    public async Task Exact_match_is_required_without_allow_substring()
+    {
+        var fake = new FakeProcessRunner((_, _, _) =>
+            new ProcessResult(ExitCodes.Success, ListJson("Stub App"), string.Empty));
+
+        Assert.False(await Create(fake).UninstallAsync("Stub"));
+        Assert.Single(fake.Invocations);
+    }
+
+    [Fact]
+    public async Task Substring_match_is_used_when_allow_substring_is_set()
+    {
+        var responses = new Queue<ProcessResult>(new[]
+        {
+            new ProcessResult(ExitCodes.Success, ListJson("Stub App"), string.Empty),
+            new ProcessResult(ExitCodes.Success, string.Empty, string.Empty),
+            new ProcessResult(ExitCodes.Success, ListJson(), string.Empty),
+        });
+        var fake = new FakeProcessRunner((_, _, _) => responses.Dequeue());
+
+        Assert.True(await Create(fake).UninstallAsync("Stub", allowSubstring: true));
+        Assert.Equal(3, fake.Invocations.Count);
+    }
+
+    [Fact]
+    public async Task Dry_run_uses_the_bcu_preview_and_skips_verification()
+    {
+        var responses = new Queue<ProcessResult>(new[]
+        {
+            new ProcessResult(ExitCodes.Success, ListJson("Stub App"), string.Empty),
+            new ProcessResult(ExitCodes.Success, string.Empty, string.Empty),
+        });
+        var fake = new FakeProcessRunner((_, _, _) => responses.Dequeue());
+
+        Assert.True(await Create(fake).UninstallAsync("Stub App", dryRun: true));
+        Assert.Equal(2, fake.Invocations.Count);
+        Assert.Contains("/N", fake.Invocations[^1].Arguments);
+    }
+
+    [Fact]
+    public async Task Dry_run_that_matches_nothing_returns_false()
+    {
+        var responses = new Queue<ProcessResult>(new[]
+        {
+            new ProcessResult(ExitCodes.Success, ListJson("Stub App"), string.Empty),
+            new ProcessResult(1, string.Empty, string.Empty),
+        });
+        var fake = new FakeProcessRunner((_, _, _) => responses.Dequeue());
+
+        Assert.False(await Create(fake).UninstallAsync("Stub App", dryRun: true));
+        Assert.Equal(2, fake.Invocations.Count);
     }
 
     [Fact]

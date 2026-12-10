@@ -28,15 +28,17 @@ internal sealed class BcuRunner
 
     /// <summary>
     /// Uninstalls the installed application whose display name matches <paramref name="appName"/>,
-    /// using BCU-console in unattended mode with leftover cleanup. Returns false when BCU reports a
+    /// using BCU-console with leftover cleanup. <paramref name="dryRun"/> simulates the uninstall
+    /// and removes nothing, and <paramref name="allowSubstring"/> enables case-insensitive
+    /// substring matching when no exact display name matches. Returns false when BCU reports a
     /// failure, and throws <see cref="AppException"/> with <see cref="ExitCodes.EnvironmentError"/>
     /// when BCU is unavailable or cannot be installed.
     /// </summary>
-    public async Task<bool> UninstallAsync(string appName)
+    public async Task<bool> UninstallAsync(string appName, bool dryRun = false, bool allowSubstring = false)
     {
         var executable = await EnsureAvailableAsync();
         var installed = await ListInstalledAsync(executable);
-        var target = SelectTarget(appName, AppNameMatcher.Find(installed, appName));
+        var target = SelectTarget(appName, AppNameMatcher.Find(installed, appName, allowSubstring), allowSubstring);
         if (target is null)
         {
             return false;
@@ -45,14 +47,29 @@ internal sealed class BcuRunner
         var listPath = UninstallListWriter.Write(target.DisplayName, Path.GetTempPath());
         try
         {
-            Ui.Info($"Uninstalling '{target.DisplayName}' with BCU (quiet, unattended, leftover cleanup).");
+            var arguments = new List<string> { "uninstall", listPath, "/Q", "/U", "/J=VeryGood" };
+            if (dryRun)
+            {
+                arguments.Add("/N");
+            }
+
+            Ui.Info(dryRun
+                ? $"Dry run: checking what BCU would uninstall for '{target.DisplayName}'."
+                : $"Uninstalling '{target.DisplayName}' with BCU (quiet, unattended, leftover cleanup).");
+
             var result = await _processRunner.RunAsync(
                 executable,
-                new[] { "uninstall", listPath, "/Q", "/U", "/J=VeryGood" },
+                arguments,
                 captureOutput: false);
 
             if (result.ExitCode == ExitCodes.Success)
             {
+                if (dryRun)
+                {
+                    Ui.Success($"Dry run: '{target.DisplayName}' would be uninstalled.");
+                    return true;
+                }
+
                 if (await IsStillInstalledAsync(executable, target.DisplayName))
                 {
                     Ui.Error($"BCU reported success, but '{target.DisplayName}' is still installed.");
@@ -66,6 +83,10 @@ internal sealed class BcuRunner
             if (result.ExitCode == 1223)
             {
                 Ui.Error("the BCU uninstall was cancelled.");
+            }
+            else if (dryRun && result.ExitCode == 1)
+            {
+                Ui.Error("the BCU dry run matched no applications.");
             }
             else
             {
@@ -149,11 +170,21 @@ internal sealed class BcuRunner
         return BcuApplicationList.Parse(result.StandardOutput);
     }
 
-    private BcuApplication? SelectTarget(string appName, IReadOnlyList<BcuApplication> matches)
+    private BcuApplication? SelectTarget(
+        string appName,
+        IReadOnlyList<BcuApplication> matches,
+        bool allowSubstring)
     {
         if (matches.Count == 0)
         {
-            Ui.Error($"no installed application matches '{appName}'.");
+            Ui.Error(allowSubstring
+                ? $"no installed application matches '{appName}'."
+                : $"no installed application exactly matches '{appName}'.");
+            if (!allowSubstring)
+            {
+                Ui.Info("Use --any to allow a case-insensitive substring match.");
+            }
+
             Ui.Info("Run 'BCU-console list' to see the display names of installed applications.");
             return null;
         }

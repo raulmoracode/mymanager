@@ -93,13 +93,14 @@ Pack file format:
 is rejected before anything is installed. A failed package does not stop the run; the command
 exits with code `2` if any package failed.
 
-### `uninstall <app_name>`
+### `uninstall [--dry-run] [--any] <app_name>`
 
 Uninstalls an installed application and cleans up its leftovers with Bulk Crap Uninstaller.
 
 ```powershell
 .\publish\mymanager.exe uninstall "Notepad++"
-.\publish\mymanager.exe uninstall "Google Chrome"
+.\publish\mymanager.exe uninstall --dry-run "Google Chrome"
+.\publish\mymanager.exe uninstall --any "notepad"
 ```
 
 The command:
@@ -109,16 +110,22 @@ The command:
 2. If BCU is missing, asks for permission to install `Klocman.BulkCrapUninstaller` with winget.
    With no interactive input available it installs BCU automatically.
 3. Lists installed applications through BCU and resolves the name against their display names:
-   an exact match is preferred, a unique case-insensitive substring is accepted, and an
-   ambiguous match opens a selection prompt. Ambiguity in a non-interactive run is an error.
+   an exact, case-insensitive match is required by default. `--any` also accepts a unique
+   case-insensitive substring. An ambiguous match opens a selection prompt; ambiguity in a
+   non-interactive run is an error.
 4. Writes a temporary `.bcul` uninstall list that matches the selected display name exactly.
-5. Runs `BCU-console.exe uninstall <list>.bcul /Q /U /J=VeryGood`: quiet uninstallers, unattended
-   mode, and VeryGood-confidence leftover cleanup of files and registry entries.
-6. Lists the installed applications again and fails if the name is still present.
+5. Runs `BCU-console.exe uninstall <list>.bcul /Q /U /J=VeryGood`, plus `/N` in a dry run:
+   quiet uninstallers, unattended mode, and VeryGood-confidence leftover cleanup of files and
+   registry entries.
+6. After a real uninstall, lists the installed applications again and fails if the name is still
+   present.
 7. Deletes the temporary list file.
 
-> **Warning:** uninstalling is permanent. The selected application is printed before BCU runs, but
-> there is no dry run and no second confirmation because the command itself is the request.
+`--dry-run` runs BCU's preview mode (`/N`): it reports what would be removed and deletes nothing.
+`--any` restores substring matching when the exact display name is inconvenient.
+
+> **Warning:** an uninstall without `--dry-run` is permanent. The selected application is printed
+> before BCU runs, but there is no second confirmation because the command itself is the request.
 
 ## Exit codes
 
